@@ -33,14 +33,9 @@ in the cloud (<strong>Groq</strong>) or 100% locally (<strong>Ollama + Whisper</
 
 ## Demo
 
-<p align="center">
-<a href="./demo.mp4">
-<img src="./examples/demo_thumbnail.png" alt="SessionMind demo video preview" width="880" />
-</a>
-</p>
+https://github.com/user-attachments/assets/4eacaf5f-87ac-4dce-ae32-9856b7213a12
 
 <p align="center">
-<a href="./demo.mp4">Watch / download <code>demo.mp4</code></a> ·
 <a href="./examples/demo_report.md">View sample generated report (<code>demo_report.md</code>)</a>
 </p>
 
