@@ -1,29 +1,63 @@
+<div align="center">
+
 # SessionMind
 
-AI meeting intelligence that captures live browser meetings or uploaded recordings and builds structured, evidence-backed reports — in the cloud (**Groq**) or 100% locally (**Ollama + Whisper**).
+<p><strong>AI meeting intelligence that listens, transcribes, and writes evidence-backed reports.</strong></p>
 
-![FastAPI](https://img.shields.io/badge/FastAPI-009688?style=for-the-badge&logo=fastapi&logoColor=white)
-![Python](https://img.shields.io/badge/Python-3776AB?style=for-the-badge&logo=python&logoColor=white)
-![JavaScript](https://img.shields.io/badge/JavaScript-F7DF1E?style=for-the-badge&logo=javascript&logoColor=black)
-![SQLite](https://img.shields.io/badge/SQLite-003B57?style=for-the-badge&logo=sqlite&logoColor=white)
-![Groq](https://img.shields.io/badge/Groq-F55036?style=for-the-badge)
-![Ollama](https://img.shields.io/badge/Ollama-000000?style=for-the-badge&logo=ollama&logoColor=white)
-![Whisper](https://img.shields.io/badge/Whisper-412991?style=for-the-badge&logo=openai&logoColor=white)
-![FFmpeg](https://img.shields.io/badge/FFmpeg-007808?style=for-the-badge&logo=ffmpeg&logoColor=white)
+<p>
+Capture live browser meetings or uploaded recordings and slides —<br />
+in the cloud (<strong>Groq</strong>) or 100% locally (<strong>Ollama + Whisper</strong>).
+</p>
+
+<p>
+<img src="https://img.shields.io/badge/FastAPI-009688?style=for-the-badge&logo=fastapi&logoColor=white" alt="FastAPI" />
+<img src="https://img.shields.io/badge/Python-3776AB?style=for-the-badge&logo=python&logoColor=white" alt="Python" />
+<img src="https://img.shields.io/badge/JavaScript-F7DF1E?style=for-the-badge&logo=javascript&logoColor=black" alt="JavaScript" />
+<img src="https://img.shields.io/badge/SQLite-003B57?style=for-the-badge&logo=sqlite&logoColor=white" alt="SQLite" />
+<img src="https://img.shields.io/badge/Groq-F55036?style=for-the-badge" alt="Groq" />
+<img src="https://img.shields.io/badge/Ollama-000000?style=for-the-badge&logo=ollama&logoColor=white" alt="Ollama" />
+<img src="https://img.shields.io/badge/Whisper-412991?style=for-the-badge&logo=openai&logoColor=white" alt="Whisper" />
+<img src="https://img.shields.io/badge/FFmpeg-007808?style=for-the-badge&logo=ffmpeg&logoColor=white" alt="FFmpeg" />
+</p>
+
+<p>
+<a href="#quickstart">Get started</a> ·
+<a href="#demo">Demo</a> ·
+<a href="examples/demo_report.md">Sample report</a> ·
+<a href="#configuration">Configuration</a>
+</p>
+
+</div>
 
 ---
 
 ## Demo
 
-[![Watch SessionMind Demo Video](./examples/demo_thumbnail.png)](./demo.mp4)
+<p align="center">
+<a href="./demo.mp4">
+<img src="./examples/demo_thumbnail.png" alt="SessionMind demo video preview" width="880" />
+</a>
+</p>
 
-> **Demo video:** [Watch / download `demo.mp4`](./demo.mp4)
->
-> **Sample report:** [View Demo Report (`examples/demo_report.md`)](./examples/demo_report.md)
+<p align="center">
+<a href="./demo.mp4">Watch / download <code>demo.mp4</code></a> ·
+<a href="./examples/demo_report.md">View sample generated report (<code>demo_report.md</code>)</a>
+</p>
 
 ---
 
-## How It Works
+## What it does
+
+- **Capture live meetings.** Share a browser tab or window with system audio in Chrome/Chromium. Audio chunks are transcribed in real time, and screenshots are captured every 30s (with optional vision OCR for captions/slides).
+- **Surface live insights.** Every 20s, incoming transcript lines are scanned for **action items**, **decisions**, **open questions**, and the **current topic** — with one-click **Confirm** and **Dismiss** triage.
+- **Process recordings and slides.** Upload a recorded audio/video file (optionally replacing the live transcript) and/or a PowerPoint `.pptx` deck before generating the final report.
+- **Generate evidence-backed reports.** Produce an executive summary, decisions, action items, open questions, risks, and a visual **mind map** — viewable in-app or exported to **Word (`.docx`)** and **HTML (`.html`)**.
+- **Track project history.** Group meetings by project in SQLite to carry context into *"Changes From Previous Meeting"* and search across past transcripts.
+- **Run cloud or local.** Configure `LLM_PROVIDER`, `STT_PROVIDER`, and `VISION_PROVIDER` independently in `.env` — use **Groq**, **Ollama + Whisper**, or mix both.
+
+---
+
+<h2 align="center">How It Works</h2>
 
 ```mermaid
 flowchart LR
@@ -34,26 +68,21 @@ flowchart LR
     C --> D["Report Generator<br/>(Summary · Mind Map · .docx · .html)"]
 ```
 
-- **Live capture**: Shares a meeting tab/window with system audio in Chrome/Chromium, transcribes audio chunks in real time, and captures screenshots every 30s (with optional vision OCR for captions/slides).
-- **Live insights**: Detects action items, decisions, open questions, and the current topic every 20s with **Confirm** / **Dismiss** controls.
-- **Post-meeting uploads**: Attach a recorded audio/video file (optionally replacing the live transcript) and/or a PowerPoint `.pptx` deck before generating the report.
-- **Reports & history**: Generates an in-app report with a mind map, plus downloadable **Word (`.docx`)** and **HTML (`.html`)** files, stored in SQLite with cross-meeting context and transcript search.
-
 ---
 
-## Quick Start
+## Quickstart
 
-**Requirements:** Python 3.10+, FFmpeg (`sudo dnf install ffmpeg` · `sudo apt install ffmpeg` · `brew install ffmpeg`), and Chrome/Chromium.
+Requires **Python 3.10+**, **FFmpeg** (`sudo dnf install ffmpeg` · `sudo apt install ffmpeg` · `brew install ffmpeg`), and **Chrome/Chromium**.
 
 ```bash
 ./run.sh
 ```
 
-This creates `venv`, installs dependencies, copies `.env.example` to `.env`, and opens the app at **http://127.0.0.1:8000**. Check the header status chip to verify your setup.
+This creates `venv`, installs dependencies, copies `.env.example` to `.env`, and starts the app at `http://127.0.0.1:8000`. The status chip in the header shows when everything is ready.
 
 ### Option A: Cloud (Groq — default)
 
-Add your key to `.env` (supports comma-separated keys for automatic rate-limit rotation):
+Add your API key to `.env` (comma-separated keys are rotated automatically on rate limits):
 
 ```env
 LLM_PROVIDER=groq
@@ -72,7 +101,7 @@ GROQ_API_KEY=gsk_your_key_here
    ```bash
    ./run.sh --local
    ```
-3. Configure `.env` and restart `./run.sh`:
+3. Update `.env` and restart `./run.sh`:
    ```env
    LLM_PROVIDER=ollama
    STT_PROVIDER=whisper          # or faster_whisper
@@ -81,23 +110,21 @@ GROQ_API_KEY=gsk_your_key_here
    WHISPER_LANGUAGE=en
    ```
 
-You can also mix modes (e.g., `STT_PROVIDER=faster_whisper` locally with `LLM_PROVIDER=groq`).
-
 ---
 
 ## Using SessionMind
 
-1. **Select or create a Project** (links related meetings for *"Changes From Previous Meeting"* and search).
+1. **Select or create a Project** (links related meetings for *"Changes From Previous Meeting"* and transcript search).
 2. Enter a **Meeting title** and optional **Speaker label**, then click **Start AI Meeting**.
 3. Click **Share Meeting Screen + Audio**, pick your meeting window/tab, and enable **Share audio**.
 4. Watch the live **Transcript** and triage **Live insights** (**Confirm** / **Dismiss**).
-5. Optionally attach a **Recorded video/audio** file or **Slides (`.pptx`)**, then click **End & Generate Report** to view or download `.docx` / `.html`.
+5. Optionally attach a **Recorded video/audio** file or **Slides (`.pptx`)**, then click **End & Generate Report** to view or export `.docx` / `.html`.
 
 ---
 
-## Key Configuration (`.env`)
+## Configuration
 
-All options are documented in [`.env.example`](./.env.example).
+All settings are documented in [`.env.example`](./.env.example).
 
 | Variable | Values / Default | Purpose |
 |---|---|---|
@@ -119,5 +146,5 @@ All options are documented in [`.env.example`](./.env.example).
 - **Empty transcript or repeated *"thanks for watching"* text**: Enable **Share audio** in the browser's screen-share dialog; use `faster_whisper` locally to skip silence.
 - **"Cannot reach Ollama" / missing model**: Run `ollama serve` and `ollama pull <model>`.
 - **`pip install openai-whisper` fails**: Use Python 3.11/3.12 for the venv or set `STT_PROVIDER=faster_whisper`.
-- **Report failed or shows `⚠`**: Keep your transcript safe and regenerate via `curl -X POST http://127.0.0.1:8000/api/meetings/<id>/end`.
+- **Report failed or shows `⚠`**: Your transcript is preserved — rebuild via `curl -X POST http://127.0.0.1:8000/api/meetings/<id>/end`.
 - **Groq rate limits**: Add multiple comma-separated keys to `GROQ_API_KEY`.
