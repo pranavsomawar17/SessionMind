@@ -1,8 +1,6 @@
 # Demo Report — Website Relaunch Weekly Sync
 
 > This sample report was generated from [`tests/data/sample_meeting.json`](../tests/data/sample_meeting.json) using SessionMind's extraction and report renderer.
->
-> **Download / open exported formats:** [`demo_report.html`](./demo_report.html) · [`demo_report.docx`](./demo_report.docx)
 
 **Project:** Relaunch · **Started:** `2026-03-05 10:00 UTC` · **Ended:** `2026-03-05 10:05 UTC`
 

@@ -15,11 +15,11 @@ AI meeting intelligence that captures live browser meetings or uploaded recordin
 
 ## Demo
 
-[![SessionMind Demo Preview](./examples/demo_preview.gif)](./demo.mp4)
+[![Watch SessionMind Demo Video](./examples/demo_thumbnail.png)](./demo.mp4)
 
-> **Full demo video:** [Watch or download `demo.mp4`](./demo.mp4)
+> **Demo video:** [Watch / download `demo.mp4`](./demo.mp4)
 >
-> **Sample generated report:** [Read on GitHub (`demo_report.md`)](./examples/demo_report.md) · [HTML export (`demo_report.html`)](./examples/demo_report.html) · [Word export (`demo_report.docx`)](./examples/demo_report.docx)
+> **Sample report:** [View Demo Report (`examples/demo_report.md`)](./examples/demo_report.md)
 
 ---
 
