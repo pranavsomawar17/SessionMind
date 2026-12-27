@@ -1,0 +1,50 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <title>AI settings · SessionMind</title>
+  <link rel="stylesheet" href="popup.css">
+  <link rel="stylesheet" href="pages.css">
+</head>
+<body>
+  <header><img src="icons/32.png" alt="" width="28" height="28"><strong>SessionMind</strong><a href="history.html">Meeting history ↗</a></header>
+  <main class="narrow">
+    <h1>AI settings</h1>
+    <p>Choose where new meetings are processed. You can change models and retry a failed meeting with its original provider.</p>
+    <form id="config">
+      <label>Provider<select id="provider">
+        <option value="groq">Groq · Bring your own key</option>
+        <option value="ollama">Ollama · On this device</option>
+      </select></label>
+      <section id="groq">
+        <p>Audio, the transcript and recent Groq reports from this project go directly to Groq. Usage limits or fees may apply.</p>
+        <label>Groq API key<input id="key" type="password" autocomplete="off" placeholder="gsk_…"></label>
+        <p>Stored unencrypted in this extension’s local database. Clear this field and save to remove your key.</p>
+        <label>Report model<input id="groqModel" required></label>
+        <label>Speech model<input id="speechModel" required></label>
+      </section>
+      <section id="ollama" hidden>
+        <p>Bundled Whisper Base processes audio in Chrome. Transcripts and prior local reports go to Ollama on this computer at 127.0.0.1:11434.</p>
+        <label>Installed report model<select id="ollamaModel"></select></label>
+        <button type="button" id="refresh">Refresh models</button>
+        <details id="help">
+          <summary>Connect Ollama to Chrome</summary>
+          <p>Install Ollama and pull a local chat model such as <code>ollama pull qwen2.5:7b</code>. If access is denied, add this extension’s origin to the Ollama server’s <code>OLLAMA_ORIGINS</code> environment variable, then restart Ollama.</p>
+          <code id="origin"></code>
+          <p>For a terminal launch on macOS or Linux, quit any running Ollama instance first, then run</p>
+          <code id="command"></code>
+        </details>
+      </section>
+      <label>Spoken language<select id="language">
+        <option value="en">English</option><option value="hi">Hindi</option><option value="mr">Marathi</option>
+        <option value="es">Spanish</option><option value="fr">French</option><option value="de">German</option>
+        <option value="pt">Portuguese</option><option value="it">Italian</option><option value="zh">Chinese</option>
+        <option value="ja">Japanese</option><option value="ko">Korean</option><option value="ar">Arabic</option>
+      </select></label>
+      <button class="primary" id="save">Save settings</button>
+      <p role="status" id="feedback"></p>
+    </form>
+  </main>
+  <script type="module" src="settings.js"></script>
+</body>
+</html>

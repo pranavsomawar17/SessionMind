@@ -13,3 +13,4 @@ data/report_*.docx
 data/report_*.pdf
 data/report_*.html
 *.zip
+scripts/extension/node_modules/

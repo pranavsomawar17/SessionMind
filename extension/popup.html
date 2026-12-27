@@ -9,10 +9,10 @@
   <header>
     <img src="icons/32.png" alt="" width="28" height="28">
     <strong>SessionMind</strong>
-    <a id="settings" class="quiet" target="_blank">AI settings</a>
+    <a id="settings" href="settings.html" class="quiet" target="_blank">AI settings</a>
   </header>
   <main>
-    <p id="loading" role="status">Connecting to SessionMind…</p>
+    <p id="loading" role="status">Loading settings…</p>
     <form id="setup" hidden>
       <div class="source">
         <div class="status"><i></i> Current tab</div>
@@ -45,10 +45,10 @@
     </section>
     <p id="message" role="alert" hidden></p>
     <button id="retry" hidden>Retry</button>
-    <button id="partial" hidden>Finish without unsent audio</button>
+    <button id="partial" hidden>Finish without failed audio</button>
     <button id="reset" class="quiet" hidden>New meeting</button>
   </main>
-  <footer><a id="home" target="_blank">Open SessionMind ↗</a><span id="connection"></span></footer>
+  <footer><a id="home" href="history.html" target="_blank">Meeting history ↗</a><span id="connection"></span></footer>
   <script type="module" src="popup.js"></script>
 </body>
 </html>

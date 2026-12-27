@@ -46,6 +46,11 @@ async function handle(message, sender) {
     if (['ready', 'failed'].includes(message.session.phase)) await chrome.offscreen.closeDocument()
     return
   }
+  if (sender.url?.startsWith(chrome.runtime.getURL('history.html') + '?') && message.type === 'deleted') {
+    const {session} = await chrome.storage.session.get('session')
+    if (session?.id === message.id && ['ready', 'failed'].includes(session.phase)) await save(null)
+    return
+  }
   if (sender.url !== chrome.runtime.getURL('popup.html')) return
   const {session} = await chrome.storage.session.get('session')
   if (message.type === 'status') {
@@ -72,7 +77,7 @@ async function handle(message, sender) {
       if (await hasRecorder()) await chrome.offscreen.closeDocument()
       throw error
     }
-  } else if (message.type === 'retry' && (session?.phase === 'failed' || session?.reportWarning)) {
+  } else if (message.type === 'retry' && session?.phase === 'failed') {
     await ensureRecorder()
     await command({type: 'rebuild', session})
   } else if (['stop', 'retry', 'partial'].includes(message.type) && session) {

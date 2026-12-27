@@ -1,17 +1,21 @@
-import {api, post} from './api.js'
+import {setupIssue, transcribe} from './api.js'
+import {makeReport} from './report.js'
+import {settings, meeting, meetings, saveMeeting, saveSnapshot} from './store.js'
+
+let config
+let record
 
 let session
 let playback
 let rotation
 let snapshots
-let snapshotUpload
+let snapshotSave
 let progress = Promise.resolve()
 const streams = []
 const recorders = new Set()
 const pending = new Set()
 const failed = []
 const queue = []
-const maxParallel = 2
 
 function publish(changes) {
   session = {...session, ...changes}
@@ -20,25 +24,20 @@ function publish(changes) {
   return progress
 }
 
-async function upload(chunk) {
-  const body = new FormData()
-  body.append('audio', chunk.blob, 'meeting.webm')
-  body.append('started_at', String(chunk.startedAt / 1000))
-  body.append('speaker', chunk.speaker)
-  body.append('chunk_id', chunk.id)
+async function processChunk(chunk) {
   try {
-    const result = await api('/meetings/' + session.id + '/audio', {
-      method: 'POST', body, signal: AbortSignal.timeout(600000)
-    })
-    const lines = result.segments || []
-    if (lines.length) {
-      const last = lines.at(-1)
-      const changes = {lines: session.lines + lines.length}
-      if (!session.latest || last.timestamp >= session.latest.timestamp) {
-        changes.latest = {timestamp: last.timestamp, text: last.text.slice(-260), speaker: last.speaker}
-      }
-      publish(changes)
-    }
+    const issue = setupIssue(config)
+    if (issue) throw new Error(issue)
+    const segments = await transcribe(config, chunk.blob)
+    const lines = segments.filter(s => s.text?.trim()).map(s => ({
+      chunk: chunk.id, speaker: chunk.speaker, text: s.text.trim(),
+      timestamp: chunk.startedAt + Math.round((s.start || s.timestamp?.[0] || 0) * 1000)
+    }))
+    if (!lines.length) return
+    record.lines = record.lines.filter(l => l.chunk !== chunk.id).concat(lines).sort((a, b) => a.timestamp - b.timestamp)
+    await saveMeeting(record)
+    const last = record.lines.at(-1)
+    publish({lines: record.lines.length, latest: {text: last.text.slice(-260), speaker: last.speaker}})
   } catch (error) {
     failed.push(chunk)
     publish({error: error.message, unsent: failed.length})
@@ -46,8 +45,9 @@ async function upload(chunk) {
 }
 
 function pump() {
+  const maxParallel = config.provider === 'ollama' ? 1 : 2
   while (pending.size < maxParallel && queue.length) {
-    const job = upload(queue.shift()).finally(() => {
+    const job = processChunk(queue.shift()).finally(() => {
       pending.delete(job)
       pump()
     })
@@ -58,7 +58,7 @@ function pump() {
   }
 }
 
-// Each upload needs a WebM header. A MediaRecorder timeslice alone can omit it.
+// Each audio segment needs a WebM header. A MediaRecorder timeslice alone can omit it.
 function recordSegment({stream, speaker}) {
   const audio = new MediaStream(stream.getAudioTracks())
   const recorder = new MediaRecorder(audio, {mimeType: 'audio/webm;codecs=opus'})
@@ -87,7 +87,7 @@ function rotate() {
   for (const source of streams) recordSegment(source)
 }
 
-async function uploadSnapshot(video) {
+async function saveFrame(video) {
   const timestamp = Date.now() / 1000
   const canvas = document.createElement('canvas')
   canvas.width = Math.min(1280, video.videoWidth)
@@ -95,10 +95,7 @@ async function uploadSnapshot(video) {
   canvas.getContext('2d').drawImage(video, 0, 0, canvas.width, canvas.height)
   const image = await new Promise(resolve => canvas.toBlob(resolve, 'image/jpeg', 0.75))
   if (!image) throw new Error('Unable to capture the tab image.')
-  const body = new FormData()
-  body.append('image', image, 'tab.jpg')
-  body.append('timestamp', String(timestamp))
-  await api('/meetings/' + session.id + '/screenshot', {method: 'POST', body, signal: AbortSignal.timeout(650000)})
+  await saveSnapshot({meetingId: session.id, time: timestamp, image})
   publish({images: session.images + 1})
 }
 
@@ -107,10 +104,10 @@ function watchVideo(stream) {
   video.muted = true
   video.srcObject = stream
   const capture = () => {
-    if (session.phase !== 'recording' || snapshotUpload || !video.videoWidth) return
-    snapshotUpload = uploadSnapshot(video)
+    if (session.phase !== 'recording' || snapshotSave || !video.videoWidth) return
+    snapshotSave = saveFrame(video)
       .catch(() => publish({warning: 'Some snapshots could not be saved.'}))
-      .finally(() => { snapshotUpload = null })
+      .finally(() => { snapshotSave = null })
   }
   video.play().then(capture).catch(() => publish({warning: 'Snapshots unavailable.'}))
   snapshots = setInterval(capture, 30000)
@@ -126,6 +123,8 @@ function releaseMedia() {
 }
 
 async function start(options) {
+  config = await settings()
+  if (options.provider !== config.provider || setupIssue(config)) throw new Error('Reopen the popup to check AI settings.')
   const mandatory = {chromeMediaSource: 'tab', chromeMediaSourceId: options.streamId}
   const tab = await navigator.mediaDevices.getUserMedia({
     audio: {mandatory},
@@ -140,10 +139,14 @@ async function start(options) {
     const mic = await navigator.mediaDevices.getUserMedia({audio: {echoCancellation: true}})
     streams.push({stream: mic, speaker: options.speaker || 'Me'})
   }
-  const projectId = options.projectId || (await post('/projects', {name: options.projectName})).id
-  const meeting = await post('/meetings', {project_id: projectId, title: options.title})
+  const projectId = options.projectId || crypto.randomUUID()
+  record = {
+    id: crypto.randomUUID(), projectId, projectName: options.projectName || 'My Project',
+    title: options.title, startedAt: Date.now(), lines: [], provider: config.provider
+  }
+  await saveMeeting(record)
   session = {
-    id: meeting.id, projectId, title: meeting.title, phase: 'recording', startedAt: Date.now(),
+    id: record.id, projectId, provider: record.provider, title: record.title, phase: 'recording', startedAt: record.startedAt,
     lines: 0, images: 0, unsent: 0, microphone: options.microphone, screenshots: options.screenshots
   }
   for (const source of streams) {
@@ -164,13 +167,19 @@ async function start(options) {
 }
 
 async function generate() {
-  await publish({phase: 'generating', error: '', unsent: 0, reportWarning: ''})
+  await publish({phase: 'generating', error: '', unsent: 0})
   try {
-    const report = await api('/meetings/' + session.id + '/end', {method: 'POST'})
-    await publish({
-      phase: 'ready', summary: report.executive_summary?.slice(0, 420),
-      reportWarning: (report.warnings || []).join(' ')
-    })
+    record ??= await meeting(session.id)
+    if (!record) throw new Error('The meeting was deleted from history.')
+    config ??= {...await settings(), provider: record.provider}
+    const issue = setupIssue(config)
+    if (issue) throw new Error(issue)
+    record.endedAt = session.endedAt
+    record.warning = session.warning
+    await saveMeeting(record)
+    record.report = await makeReport(config, record, await meetings())
+    await saveMeeting(record)
+    await publish({phase: 'ready', summary: record.report.summary.slice(0, 420)})
   } catch (error) {
     await publish({phase: 'failed', error: error.message})
   }
@@ -179,7 +188,7 @@ async function generate() {
 async function drain() {
   pump()
   while (pending.size) await Promise.all([...pending])
-  await snapshotUpload
+  await snapshotSave
   if (failed.length) {
     await publish({phase: 'blocked', unsent: failed.length})
   } else {
@@ -216,11 +225,14 @@ async function handle(message) {
     finish()
   } else if (session?.phase === 'blocked') {
     if (message.type === 'retry') {
+      config = {...await settings(), provider: record.provider}
       publish({phase: 'draining', error: '', unsent: 0})
       queue.push(...failed.splice(0))
       drain()
     } else if (message.type === 'partial') {
-      session.warning = 'Report excludes ' + failed.length + ' unsent audio segments.'
+      const skipped = new Set(failed.map(chunk => chunk.id))
+      record.lines = record.lines.filter(line => !skipped.has(line.chunk))
+      session.warning = 'Report excludes ' + failed.length + ' unprocessed audio segments.'
       generate()
     }
   }

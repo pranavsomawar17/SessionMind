@@ -1,0 +1,2 @@
+# Preserve the checksums of packaged upstream distributions on every platform.
+extension/vendor/** -text -diff linguist-vendored
