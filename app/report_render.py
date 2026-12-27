@@ -64,7 +64,7 @@ def clean_question(q, default_status='Unanswered'):
     if not text:
         return None
     return {'question': text, 'status': _first(q, 'status') or default_status,
-            'raised_by': _first(q, 'raised_by', 'speaker', 'raised'),
+            'raised_by': _first(q, 'raised_by', 'speaker', 'raised'), 'update': _first(q, 'update'),
             'timestamp': _first(q, 'timestamp', 'time'), 'evidence': _first(q, 'evidence', 'quote')}
 
 
@@ -93,7 +93,8 @@ def clean_action(a):
     deadline = 'Unknown' if is_unknown(deadline) else deadline
     return {'owner': owner, 'task': task, 'deadline': deadline,
             'status': _first(a, 'status') or ('Needs owner' if owner == 'Unknown' else 'Assigned'),
-            'evidence': _first(a, 'evidence', 'quote'), 'timestamp': _first(a, 'timestamp', 'time')}
+            'evidence': _first(a, 'evidence', 'quote'), 'timestamp': _first(a, 'timestamp', 'time'),
+            'owner_evidence': _first(a, 'owner_evidence')}
 
 
 def _norm(s):
@@ -199,6 +200,14 @@ def by_time(items):
     return sorted(items, key=lambda x: seconds_of(x.get('timestamp')))
 
 
+def question_evidence(q):
+    return ' · '.join(filter(None, (q['evidence'], q.get('update'))))
+
+
+def previous_empty(rep):
+    return 'No confirmed changes found.' if rep.get('previous_meetings') else 'No previous meeting available.'
+
+
 def question_rows(rep):
     return [q for q in (clean_question(x) for x in (rep.get('open_questions') or [])) if q]
 
@@ -241,10 +250,54 @@ def _fallback_tree(rep):
     return {'label': _clip(rep.get('title') or 'Meeting', 120), 'children': branches}
 
 
+def organize_mind_map(rep):
+    """Use model theme assignments, always drawing leaves from reviewed report items."""
+    facts = {}
+    for i, item in enumerate(rep['decisions'], 1):
+        facts[f'D{i}'] = ('Decisions', item['decision'])
+    for i, item in enumerate(rep['action_items'], 1):
+        owner = item['owner'] if not is_unknown(item['owner']) else 'Needs owner'
+        due = ''
+        if not is_unknown(item['deadline']) and item['deadline'].casefold() not in item['task'].casefold():
+            due = f" · due {item['deadline']}"
+        facts[f'A{i}'] = ('Action items', f"{owner} — {item['task']}{due}")
+    for i, item in enumerate(rep['open_questions'], 1):
+        facts[f'Q{i}'] = ('Open questions', f"{item['status']} · {item['question']}")
+    for i, risk in enumerate(rep['risks'], 1):
+        text = risk.get('risk') if isinstance(risk, dict) else risk
+        if text:
+            facts[f'R{i}'] = ('Risks', text)
+
+    branches = {}
+
+    def add(label, text):
+        key = _norm(label)
+        branch = branches.setdefault(key, {'label': label, 'children': []})
+        branch['children'].append({'label': _clip(text, 160), 'children': []})
+
+    themes = (rep.get('mind_map') or {}).get('branches')
+    if isinstance(themes, list):
+        for theme in themes[:6]:
+            if not isinstance(theme, dict) or not isinstance(theme.get('refs'), list):
+                continue
+            label = _clip(theme.get('label'), 70)
+            if not _norm(label):
+                continue
+            for ref in theme['refs']:
+                fact = facts.pop(str(ref).upper(), None)
+                if fact:
+                    add(label, fact[1])
+    for label, text in facts.values():
+        add(label, text)
+    if not branches:
+        return _fallback_tree(rep)
+    return {'label': _clip(rep['title'], 120), 'children': list(branches.values())}
+
+
 def build_mind_map(rep):
     """Tree {'label', 'children'}: root = meeting, branches = themes, children = points under each theme."""
     mm = rep.get('mind_map')
-    if isinstance(mm, dict):
+    if isinstance(mm, dict) and isinstance(mm.get('branches'), list):
         branches = [n for n in (_clean_node(b, 1) for b in (mm.get('branches') or [])[:12]) if n]
         if branches:
             return {'label': _clip(mm.get('root') or rep.get('title') or 'Meeting', 120), 'children': branches}
@@ -415,7 +468,8 @@ def render_docx(rep, transcript, screenshots, path, base_dir, tree=None):
 
     doc.add_heading('Action Items', level=1)
     table(['Owner', 'Task', 'Deadline', 'Status', 'When'],
-          [[a['owner'], a['task'], a['deadline'], a['status'], a['timestamp']] for a in tasks],
+          [[a['owner'], '\n'.join(filter(None, (a['task'], a['owner_evidence'] or a['evidence']))),
+            a['deadline'], a['status'], a['timestamp']] for a in tasks],
           [2.8, 7.2, 2.5, 2.2, 2.3], 'No action items were recorded.')
 
     doc.add_heading('Open Questions', level=1)
@@ -426,8 +480,12 @@ def render_docx(rep, transcript, screenshots, path, base_dir, tree=None):
         summary = ' · '.join(f'{v} {k.lower()}' for k, v in sorted(counts.items()))
         para(f'{len(qrows)} question(s) recorded — {summary}.', size=9.5, color=(0x55, 0x55, 0x55))
     table(['#', 'Question', 'Raised', 'Status', 'Evidence'],
-          [[i + 1, q['question'], q['raised_by'] or q['timestamp'], q['status'], q['evidence']] for i, q in enumerate(qrows)],
+          [[i + 1, q['question'], q['raised_by'] or q['timestamp'], q['status'], question_evidence(q)] for i, q in enumerate(qrows)],
           [0.9, 6.0, 2.4, 2.6, 5.1], 'No open questions were recorded.')
+
+    if rep.get('answered_questions'):
+        doc.add_heading('Questions Answered Later', level=1)
+        bullets([f"{q['question']} — {q['update']}" for q in rep['answered_questions']])
 
     doc.add_heading('Risks / Blockers', level=1)
     bullets([f"{r.get('risk')} — {r.get('evidence', '')}" if isinstance(r, dict) else str(r)
@@ -464,7 +522,7 @@ def render_docx(rep, transcript, screenshots, path, base_dir, tree=None):
              + (f" [{m['evidence']}]" if m.get('evidence') else '') for m in moments])
 
     doc.add_heading('Changes From Previous Meeting', level=1)
-    bullets(rep.get('changes_from_previous_meeting') or [], empty='No previous meeting available.')
+    bullets(rep.get('changes_from_previous_meeting') or [], empty=previous_empty(rep))
 
     if slides:
         doc.add_heading('Presentation Slides', level=1)
@@ -552,11 +610,14 @@ def render_html(rep, transcript, screenshots, path, tree=None):
     slides = rep.get('slides') or []
 
     task_rows = ''.join(
-        f'<tr><td>{H(x["owner"])}</td><td>{H(x["task"])}</td><td>{H(x["deadline"])}</td><td>{H(x["status"])}</td><td>{H(x["timestamp"])}</td></tr>'
+        f'<tr><td>{H(x["owner"])}</td><td>{H(x["task"])}'
+        f'<br><small>{H(x["owner_evidence"] or x["evidence"])}</small></td><td>{H(x["deadline"])}</td><td>{H(x["status"])}</td><td>{H(x["timestamp"])}</td></tr>'
         for x in tasks) or '<tr><td colspan="5">No action items were recorded.</td></tr>'
     q_rows = ''.join(
-        f'<tr><td>{i + 1}</td><td>{H(q["question"])}</td><td>{H(q["raised_by"] or q["timestamp"])}</td><td>{H(q["status"])}</td><td>{H(q["evidence"])}</td></tr>'
+        f'<tr><td>{i + 1}</td><td>{H(q["question"])}</td><td>{H(q["raised_by"] or q["timestamp"])}</td><td>{H(q["status"])}</td><td>{H(question_evidence(q))}</td></tr>'
         for i, q in enumerate(qrows)) or '<tr><td colspan="5">No open questions were recorded.</td></tr>'
+    answered = ''.join(f'<li>{H(q["question"])} — {H(q["update"])}</li>' for q in rep.get('answered_questions', []))
+    answered_section = f'<h2>Questions Answered Later</h2><ul>{answered}</ul>' if answered else ''
     dec_html = ''.join(
         f'<li><b>{H(d["decision"])}</b> {H("[" + d["timestamp"] + "]") if d["timestamp"] else ""} {H(d["evidence"])}</li>'
         for d in decisions) or '<li>No decisions were recorded.</li>'
@@ -591,11 +652,11 @@ def render_html(rep, transcript, screenshots, path, tree=None):
             f'<h2>Key Discussion Points</h2><ul>{bullets(rep.get("key_discussion_points", []))}</ul>'
             f'<h2>Decisions</h2><ul>{dec_html}</ul>'
             f'<h2>Action Items</h2><table><tr><th>Owner</th><th>Task</th><th>Deadline</th><th>Status</th><th>When</th></tr>{task_rows}</table>'
-            f'<h2>Open Questions ({len(qrows)})</h2><table><tr><th>#</th><th>Question</th><th>Raised</th><th>Status</th><th>Evidence</th></tr>{q_rows}</table>'
+            f'<h2>Open Questions ({len(qrows)})</h2><table><tr><th>#</th><th>Question</th><th>Raised</th><th>Status</th><th>Evidence</th></tr>{q_rows}</table>{answered_section}'
             f'<h2>Risks / Blockers</h2><ul>{risks}</ul>'
             f'<h2>Mind Map</h2>{mind_html(tree)}'
             f'<h2>Important Moments</h2><ul>{moments}</ul>'
-            f'<h2>Changes From Previous Meeting</h2><ul>{bullets(rep.get("changes_from_previous_meeting", []))}</ul>'
+            f'<h2>Changes From Previous Meeting</h2><ul>{bullets(rep.get("changes_from_previous_meeting") or [previous_empty(rep)])}</ul>'
             f'{slides_section}'
             f'<h2>Meeting Screenshots</h2>{shots or "<p>No screenshots captured.</p>"}'
             f'<h2>Evidence Transcript</h2>{transcript_html}</body></html>')

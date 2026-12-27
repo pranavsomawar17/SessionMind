@@ -48,7 +48,8 @@ https://github.com/user-attachments/assets/4eacaf5f-87ac-4dce-ae32-9856b7213a12
 - **Process recordings and slides.** Upload a recorded audio/video file (optionally replacing the live transcript) and/or a PowerPoint `.pptx` deck before generating the final report.
 - **Generate evidence-backed reports.** Produce an executive summary, decisions, action items, open questions, risks, and a visual **mind map** — viewable in-app or exported to **Word (`.docx`)** and **HTML (`.html`)**.
 - **Track project history.** Group meetings by project in SQLite to carry context into *"Changes From Previous Meeting"* and search across past transcripts.
-- **Run cloud or local.** Configure `LLM_PROVIDER`, `STT_PROVIDER`, and `VISION_PROVIDER` independently in `.env` — use **Groq**, **Ollama + Whisper**, or mix both.
+- **Review follow-ups.** The report checks later transcript lines for answers and assignments, compares up to three earlier reports in the same project, and shows timestamped evidence. “Revisited” pairs a related discussion with the prior item when the outcome is unclear.
+- **Choose your engines in Settings.** Enter your own Groq API key and model names or run locally with Ollama and Whisper. You can mix providers for reports, audio and screenshots.
 
 ---
 
@@ -75,42 +76,22 @@ Requires **Python 3.10+**, **FFmpeg** (`sudo dnf install ffmpeg` · `sudo apt in
 
 This creates `venv`, installs dependencies, copies `.env.example` to `.env`, and starts the app at `http://127.0.0.1:8000`. The status chip in the header shows when everything is ready.
 
-### Option A: Cloud (Groq — default)
+### Choose your AI engines
 
-Add your API key to `.env` (comma-separated keys are rotated automatically on rate limits):
+Open **Settings** in the header. Saving applies the changes immediately to new requests.
 
-```env
-LLM_PROVIDER=groq
-STT_PROVIDER=groq
-VISION_PROVIDER=auto
-GROQ_API_KEY=gsk_your_key_here
-```
+- **Local, no API key required.** Start Ollama, install a model such as `ollama pull qwen2.5:7b`, and run `./run.sh --local` to install the speech packages. In Settings choose **Ollama**, select an installed model, and use **Faster Whisper** or **Whisper**. Leave the vision model blank to skip screenshot text extraction. With a smaller machine, start at 4,096 context tokens.
+- **Groq cloud.** Choose **Groq**, enter your own API key and the model IDs for analysis and transcription, then save. Your Groq account's limits and pricing apply. A blank key preserves your current key. To replace it enter a new value, or use **Remove saved key** to restore the environment default.
+- **Mixed setup.** Choose the report engine first, then adjust transcription and screenshot text separately. The dialog shows which meeting data goes to Groq.
 
-### Option B: Fully Local (Ollama + Whisper)
+This is a single-user, local app. Settings override `.env` and apply to clients of the same server. The server stores the key in plaintext in `DATA_DIR/sessionmind-settings.json` with owner-only file permissions on Unix. Git ignores this file. The settings API returns key presence only. The `OLLAMA_URL` environment variable sets the Ollama server address.
 
-1. Install [Ollama](https://ollama.com), start it (`ollama serve`), and pull a model:
-   ```bash
-   ollama pull qwen2.5:7b-instruct
-   ```
-2. Install local Whisper packages:
-   ```bash
-   ./run.sh --local
-   ```
-3. Update `.env` and restart `./run.sh`:
-   ```env
-   LLM_PROVIDER=ollama
-   STT_PROVIDER=whisper          # or faster_whisper
-   VISION_PROVIDER=auto          # off locally unless OLLAMA_VISION_MODEL is set
-   WHISPER_MODEL=small
-   WHISPER_LANGUAGE=en
-   ```
-
----
+Local clients can use `GET /api/settings`, `PATCH /api/settings` and `GET /api/settings/ollama-models`. See `/docs` for the field names. Browser settings changes use the local app's own origin. A future extension can open that page for setup and keep credentials on the backend.
 
 ## Using SessionMind
 
 1. **Select or create a Project** (links related meetings for *"Changes From Previous Meeting"* and transcript search).
-2. Enter a **Meeting title** and optional **Speaker label**, then click **Start AI Meeting**.
+2. Enter a **Meeting title** and optional **Speaker label** for the current audio. Use a name only when you know the speaker. SessionMind can use names in requests and replies, and marks uncertain assignments as **Needs owner**. Click **Start AI Meeting**.
 3. Click **Share Meeting Screen + Audio**, pick your meeting window/tab, and enable **Share audio**.
 4. Watch the live **Transcript** and triage **Live insights** (**Confirm** / **Dismiss**).
 5. Optionally attach a **Recorded video/audio** file or **Slides (`.pptx`)**, then click **End & Generate Report** to view or export `.docx` / `.html`.
@@ -119,7 +100,7 @@ GROQ_API_KEY=gsk_your_key_here
 
 ## Configuration
 
-All settings are documented in [`.env.example`](./.env.example).
+Environment defaults and advanced options are documented in [`.env.example`](./.env.example).
 
 | Variable | Values / Default | Purpose |
 |---|---|---|
@@ -127,7 +108,7 @@ All settings are documented in [`.env.example`](./.env.example).
 | `STT_PROVIDER` | `groq` *(default)*, `whisper`, `faster_whisper` | Speech-to-text engine |
 | `VISION_PROVIDER` | `auto` *(default)*, `groq`, `ollama`, `none` | Optional screenshot caption/slide reader |
 | `GROQ_API_KEY` | — | Groq API key(s), comma-separated |
-| `OLLAMA_MODEL` | `qwen2.5:7b-instruct` | Local Ollama LLM (`OLLAMA_NUM_CTX=16384`) |
+| `OLLAMA_MODEL` | `qwen2.5:7b-instruct` | Local Ollama LLM (`OLLAMA_NUM_CTX=4096`) |
 | `OLLAMA_VISION_MODEL` | *(unset)* | Optional local vision model (e.g., `llama3.2-vision`) |
 | `WHISPER_MODEL` | `small` | `tiny`/`base`/`small` for CPU; `medium`/`large-v3`/`turbo` for GPU |
 | `WHISPER_LANGUAGE` | *(auto)* | Spoken language code (e.g., `en`, `hi`) for better accuracy |

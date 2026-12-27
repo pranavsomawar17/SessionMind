@@ -10,7 +10,7 @@ from fastapi.responses import FileResponse
 from fastapi.staticfiles import StaticFiles
 
 from . import config, db, providers
-from .routes import materials, meetings, reports
+from .routes import materials, meetings, reports, settings
 
 logging.basicConfig(level=config.env('LOG_LEVEL', 'INFO').upper(), format='%(asctime)s %(levelname)s %(name)s: %(message)s')
 
@@ -29,6 +29,7 @@ app.mount('/media', StaticFiles(directory=str(config.media_dir())), name='media'
 app.include_router(meetings.router)
 app.include_router(materials.router)
 app.include_router(reports.router)
+app.include_router(settings.router)
 
 
 @app.get('/')
@@ -58,5 +59,6 @@ def status():
         'ffmpeg': ffmpeg, 'capture': 'browser screen + system audio',
         'transcription': f"{st['stt']['provider']} {st['stt']['model']}".strip(),
         'analysis': f"{st['llm']['provider']} {st['llm']['model']}".strip(),
-        'local': st['llm']['provider'] == 'ollama' and st['stt']['provider'] in ('whisper', 'faster_whisper'),
+        'local': (st['llm']['provider'] == 'ollama' and st['stt']['provider'] in ('whisper', 'faster_whisper')
+                  and st['vision']['provider'] in ('ollama', 'none')),
     }

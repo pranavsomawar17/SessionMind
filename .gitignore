@@ -5,6 +5,8 @@ __pycache__/
 *.pyc
 .pytest_cache/
 data/sessionmind.db*
+sessionmind-settings.json
+.sessionmind-settings-*
 data/media/*
 !data/media/.gitkeep
 data/report_*.docx

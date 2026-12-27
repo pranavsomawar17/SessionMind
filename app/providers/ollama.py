@@ -56,13 +56,13 @@ class OllamaLLM(LLMProvider):
 
     def __init__(self):
         self.model = config.env('OLLAMA_MODEL', 'qwen2.5:7b-instruct')
-        self.num_ctx = config.env_int('OLLAMA_NUM_CTX', 16384)
+        self.num_ctx = config.env_int('OLLAMA_NUM_CTX', 4096)
         self.keep_alive = config.env('OLLAMA_KEEP_ALIVE', '30m')
         self.timeout = config.env_int('OLLAMA_TIMEOUT', 600)
         self.concurrency = config.env_int('LLM_CONCURRENCY', 1)
         # Roughly 3.2 characters per token; leave room for the instructions and the reply.
         self.max_input_chars = config.env_int('LLM_MAX_INPUT_CHARS', max(6000, int((self.num_ctx - 6000) * 3.2)))
-        self.scan_window_chars = config.env_int('SCAN_WINDOW_CHARS', 4000)
+        self.scan_window_chars = config.env_int('SCAN_WINDOW_CHARS', 1100 if self.num_ctx <= 4096 else 4000)
         self.report_max_tokens = min(4000, max(1500, self.num_ctx // 4))
         super().__init__()
 
@@ -73,7 +73,7 @@ class OllamaLLM(LLMProvider):
             'format': schema or 'json',
             'keep_alive': self.keep_alive,
             'messages': [{'role': 'system', 'content': system}, {'role': 'user', 'content': user}],
-            'options': {'temperature': 0.1, 'num_ctx': self.num_ctx, 'num_predict': max_tokens},
+            'options': {'temperature': 0.1, 'num_ctx': self.num_ctx, 'num_predict': min(max_tokens, self.num_ctx // 2)},
         }
         r = _request('POST', '/api/chat', json=payload, timeout=self.timeout)
         if r.status_code == 400 and schema is not None:
@@ -84,7 +84,10 @@ class OllamaLLM(LLMProvider):
             raise ProviderError(f"Ollama model '{self.model}' is not installed. Run: ollama pull {self.model}")
         if not r.ok:
             raise ProviderError(f'Ollama error {r.status_code}: {_error_text(r)}')
-        return (r.json().get('message') or {}).get('content', '') or ''
+        result = r.json()
+        if result.get('done') is False or result.get('done_reason') == 'length':
+            raise ProviderError('Ollama stopped before finishing. Try a smaller context size or model in Settings.')
+        return (result.get('message') or {}).get('content', '') or ''
 
     def health(self):
         try:

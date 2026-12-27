@@ -71,6 +71,8 @@ class ScriptedLLM(LLMProvider):
 
     def _complete(self, system, user, schema, max_tokens):
         self.prompts.append((system, user))
+        if system.startswith('Review the candidate'):
+            return json.dumps({'updates': []})
         if system.startswith('You are SessionMind'):
             self.narrative_calls += 1
             if self.fail_narrative:

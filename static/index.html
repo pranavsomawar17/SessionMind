@@ -1,7 +1,7 @@
-<!doctype html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>SessionMind</title><link rel="stylesheet" href="/static/style.css?v=5"></head><body>
-<header><div><div class="brand">SessionMind</div><div class="sub">AI Meeting Intelligence</div></div><div id="health" class="health">Checking…</div></header>
+<!doctype html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>SessionMind</title><link rel="stylesheet" href="/static/style.css?v=6"></head><body>
+<header><div><div class="brand">SessionMind</div><div class="sub">AI Meeting Intelligence</div></div><div class="row header-actions"><div id="health" class="health">Checking…</div><button id="settingsButton" aria-haspopup="dialog">Settings</button></div></header>
 <main>
-<section class="hero"><div><div class="eyebrow">MEETING ANALYST</div><h1>Let AI attend the meeting.<br>Get the report afterwards.</h1><p>Capture a permitted meeting window and its system audio. Speech-to-text and the AI analysis run on the engines you choose in .env (cloud, or fully local with Whisper and Ollama) and produce an evidence-backed report.</p></div></section>
+<section class="hero"><div><div class="eyebrow">MEETING ANALYST</div><h1>Let AI attend the meeting.<br>Get the report afterwards.</h1><p>Share your meeting screen and audio or upload a recording. Track decisions, owners and open questions across meetings.</p></div></section>
 <section class="grid">
 <div class="card controls"><h2>Start a meeting</h2><label>Project</label><select id="project"></select><div class="row"><input id="newProject" placeholder="New project name"><button id="createProject">Create</button></div><label>Meeting title</label><input id="title" value="Project Meeting"><label>Speaker label</label><input id="speakerLabel" value="Meeting Speaker" placeholder="e.g. Alex — tag who's talking"><button id="start" class="primary">Start AI Meeting</button><button id="capture" disabled>🖥 Share Meeting Screen + Audio</button><div class="materials"><h3>Optional materials</h3><label>Recorded video or audio</label><input id="recording" type="file" accept="video/*,audio/*"><label class="check"><input id="replaceLive" type="checkbox" checked> Replace the live transcript with the recording’s transcript</label><label>Slides (PowerPoint .pptx)</label><input id="slides" type="file" accept=".pptx"><div class="evidence">Uploaded when you click End &amp; Generate Report. A long recording can take several minutes to transcribe.</div></div><button id="end" disabled class="danger">■ End & Generate Report</button><div id="notice" class="notice"></div></div>
 <div class="card live"><div class="livehead"><h2>Live session</h2><span id="status" class="pill">IDLE</span></div><div class="timer" id="timer">00:00</div><div class="metrics"><div><b id="wordCount">0</b><span>Transcript lines</span></div><div><b id="shotCount">0</b><span>Screenshots</span></div><div><b id="aiState">idle</b><span>AI status</span></div></div><h3>Transcript</h3><div id="transcript" class="transcript"><div class="empty">Start a meeting and share the meeting window with audio.</div></div></div>
@@ -10,4 +10,58 @@
 <section class="card history"><div class="livehead"><h2>Project history</h2><div><input id="search" placeholder="Search transcript"><button id="searchBtn">Search</button></div></div><div id="history"></div><div id="results"></div></section>
 </main>
 <div id="reportModal" class="modal hidden"><div class="modalbox"><button id="closeReport" class="close">×</button><div id="report"></div></div></div>
-<script src="/static/app.js?v=5"></script></body></html>
+<dialog id="settings" aria-labelledby="settingsTitle">
+  <form id="settingsForm" autocomplete="off">
+    <div class="livehead">
+      <h2 id="settingsTitle">AI settings</h2>
+      <button type="button" id="cancelSettings" aria-label="Close settings">×</button>
+    </div>
+    <div class="settings-fields">
+      <label>Report engine
+        <select name="llm_provider">
+          <option value="ollama">Ollama · local</option>
+          <option value="groq">Groq · cloud</option>
+        </select>
+      </label>
+      <label data-engine="groq">Report model<input name="groq_chat_model" required maxlength="160"></label>
+      <label data-engine="ollama">Ollama model<input name="ollama_model" required list="installedModels" maxlength="160"></label>
+      <datalist id="installedModels"></datalist>
+      <div data-engine="ollama" class="wide">
+        <label>Context size (tokens)<input type="number" name="ollama_num_ctx" min="4096" max="131072" required></label>
+        <p id="ollamaHint"></p>
+      </div>
+      <label>Transcription
+        <select name="stt_provider">
+          <option value="faster_whisper">Faster Whisper · local</option>
+          <option value="whisper">Whisper · local</option>
+          <option value="groq">Groq · cloud</option>
+        </select>
+      </label>
+      <label data-speech="groq">Speech model<input name="groq_transcription_model" required maxlength="160"></label>
+      <label data-speech="local">Whisper model<input name="whisper_model" required list="whisperSizes" maxlength="160"></label>
+      <datalist id="whisperSizes"><option>tiny</option><option>base</option><option>small</option><option>medium</option><option>large-v3</option></datalist>
+      <label>Screenshot text
+        <select name="vision_provider">
+          <option value="auto">Follow report engine</option>
+          <option value="none">Off</option>
+          <option value="ollama">Ollama · local</option>
+          <option value="groq">Groq · cloud</option>
+        </select>
+      </label>
+      <label data-vision="groq">Vision model<input name="groq_vision_model" placeholder="Automatic" maxlength="160"></label>
+      <label data-vision="ollama">Vision model<input name="ollama_vision_model" list="installedModels" placeholder="Off unless set" maxlength="160"></label>
+      <div class="wide" id="keySettings">
+        <label>Groq API key<input name="groq_api_key" type="password" autocomplete="new-password" maxlength="4096"></label>
+        <p id="keyHint"></p>
+        <label class="check" id="removeKey"><input type="checkbox" name="remove_saved_key">Remove saved key and use environment defaults</label>
+      </div>
+    </div>
+    <p id="routingHint"></p>
+    <div class="settings-footer">
+      <span role="status" id="settingsMessage"></span>
+      <button id="saveSettings" class="primary">Save settings</button>
+    </div>
+  </form>
+</dialog>
+<script src="/static/app.js?v=6"></script>
+<script src="/static/settings.js?v=1"></script></body></html>

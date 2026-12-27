@@ -92,6 +92,24 @@ def reset() -> None:
         _cache.clear()
 
 
+def configure(changes: dict[str, str | None]) -> None:
+    """Publish one settings snapshot and invalidate engines before the next request."""
+    from .groq import clear_models
+
+    with _lock:
+        values = config.settings()
+        for key, value in changes.items():
+            if key not in config.PROVIDER_FIELDS:
+                raise ValueError('Unexpected provider setting')
+            if value is None:
+                values.pop(key, None)
+            else:
+                values[key] = value
+        config.save_settings(values)
+        clear_models()
+        _cache.clear()
+
+
 def status() -> dict:
     """What the UI shows: one entry per provider with ok / detail."""
     out = {}

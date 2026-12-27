@@ -28,6 +28,11 @@ def api_keys() -> list[str]:
     return config.env_list('GROQ_API_KEY') or config.env_list('GROQ_API_KEYS')
 
 
+def clear_models():
+    with _models_lock:
+        _models.clear()
+
+
 def _headers(key: str) -> dict:
     return {'Authorization': f'Bearer {key}'}
 
@@ -64,7 +69,7 @@ def _call_with_keys(fn, what: str):
     """
     keys = api_keys()
     if not keys:
-        raise ProviderError('GROQ_API_KEY is not set. Add it to .env, or switch to local models (see .env.example).')
+        raise ProviderError('GROQ_API_KEY is missing. Open Settings to add a key or select local models.')
     last = ''
     for rnd in range(3):
         retry = False
@@ -72,22 +77,18 @@ def _call_with_keys(fn, what: str):
         for key in keys:
             try:
                 r = fn(key)
-            except requests.RequestException as e:
-                last, retry = f'Groq {what}: network error: {e}', True
+            except requests.RequestException:
+                last, retry = f'Groq {what}: network error', True
                 continue
             if r.status_code in (401, 403):
-                last = f'Groq authentication failed ({r.status_code}). Check GROQ_API_KEY. {r.text[:200]}'
+                last = f'Groq authentication failed ({r.status_code}). Check your key in Settings.'
                 continue
             if r.status_code == 429 or r.status_code >= 500:
-                last, retry = f'Groq {what}: rate limit or server error ({r.status_code}). {r.text[:200]}', True
+                last, retry = f'Groq {what}: rate limit or server error ({r.status_code}).', True
                 delay = max(delay, _retry_after(r))
                 continue
             if not r.ok:
-                try:
-                    detail = r.json().get('error', {}).get('message') or r.text
-                except Exception:
-                    detail = r.text
-                last = f'Groq {what} error {r.status_code}: {detail[:400]}'
+                last = f'Groq {what} error {r.status_code}. Check the selected model and request size.'
                 continue
             return r
         if not retry or rnd == 2:
@@ -107,11 +108,14 @@ class GroqLLM(LLMProvider):
 
     def __init__(self):
         self.model = config.env('GROQ_CHAT_MODEL', 'llama-3.3-70b-versatile')
+        self.pinned = 'GROQ_CHAT_MODEL' in config.settings()
         self.max_input_chars = config.env_int('LLM_MAX_INPUT_CHARS', self.max_input_chars)
         self.scan_window_chars = config.env_int('SCAN_WINDOW_CHARS', self.scan_window_chars)
         super().__init__()
 
     def _model_for(self, key: str) -> str:
+        if self.pinned:
+            return self.model
         ids = available_models(key)
         if not ids or self.model in ids:
             return self.model
@@ -139,7 +143,7 @@ class GroqLLM(LLMProvider):
 
     def health(self):
         if not api_keys():
-            return {'ok': False, 'detail': 'GROQ_API_KEY is not set in .env.'}
+            return {'ok': False, 'detail': 'GROQ_API_KEY is missing. Add a key in Settings.'}
         return {'ok': True, 'detail': f'Groq cloud, model {self.model}'}
 
 
@@ -168,7 +172,7 @@ class GroqSTT(STTProvider):
 
     def health(self):
         if not api_keys():
-            return {'ok': False, 'detail': 'GROQ_API_KEY is not set in .env.'}
+            return {'ok': False, 'detail': 'GROQ_API_KEY is missing. Add a key in Settings.'}
         return {'ok': True, 'detail': f'Groq cloud, model {self.model}'}
 
 
@@ -209,8 +213,8 @@ class GroqVision(VisionProvider):
                     continue
                 text = ((r.json().get('choices') or [{}])[0].get('message', {}).get('content') or '').strip()
                 return None if not text or text.upper() == 'NONE' else text
-            except Exception as e:
-                log.info('Groq vision failed: %s', e)
+            except Exception:
+                log.info('Groq vision failed')
         return None
 
     def health(self):

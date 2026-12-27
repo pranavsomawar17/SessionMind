@@ -3,3 +3,51 @@
 .materials{display:flex;flex-direction:column;gap:8px;border-top:1px solid #242a33;padding-top:12px;margin-top:6px}.materials h3{margin:0 0 2px}.materials input[type=file]{color:#aab3c0;font-size:12px}.check{display:flex;gap:8px;align-items:center;color:#c9d0da}.check input{margin:0}.report .points{padding-left:20px}.report .points li{margin:4px 0}.report .points ul{margin-top:4px}
 
 .warnbox{background:#3a2a12;border:1px solid #8a6a2c;color:#ffd9a0;border-radius:8px;padding:8px 12px;font-weight:600;margin:8px 0}
+
+.header-actions { align-items: center; }
+#settings {
+  background: #111419;
+  color: #eef1f5;
+  border: 1px solid #343b46;
+  border-radius: 18px;
+  padding: 24px;
+  width: min(540px, 94vw);
+  max-height: 92dvh;
+  color-scheme: dark;
+}
+#settings::backdrop { background: #03060bba; }
+#settings h2 { margin: 0; font-size: 20px; }
+#settings [hidden] { display: none; }
+#cancelSettings { font-size: 22px; padding: 2px 9px; }
+.settings-fields { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 18px 14px; margin-top: 20px; }
+.settings-fields .wide { grid-column: 1 / -1; }
+.settings-fields label { font-size: 13px; color: #cbd3df; }
+.settings-fields input:not([type=checkbox]), .settings-fields select {
+  display: block;
+  background: #0b0e12;
+  color: #edf1f5;
+  border: 1px solid #363f4a;
+  border-radius: 9px;
+  margin-top: 7px;
+  padding: 11px;
+  width: 100%;
+}
+#settings :focus-visible { outline: 2px solid #8daee3; outline-offset: 2px; }
+#settings p, #settingsMessage { font-size: 12px; color: #abb6c7; line-height: 1.5; overflow-wrap: anywhere; }
+#settings p { margin: 7px 0 0; }
+#settings #routingHint { margin: 18px 0; }
+#settingsMessage { color: #ffc0b9; }
+#removeKey { margin-top: 10px; }
+.settings-footer { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+#saveSettings { flex-shrink: 0; }
+@media(max-width: 540px) {
+  header { padding: 0 12px; }
+  main { padding: 14px 12px 40px; }
+  .header-actions { gap: 5px; }
+  .health { max-width: 92px; text-align: center; }
+  .grid > *, .insightgrid > * { min-width: 0; }
+  .history .livehead { flex-wrap: wrap; }
+  .history input { width: 65%; }
+  #settings { padding: 16px; }
+  .settings-fields { grid-template-columns: minmax(0, 1fr); gap: 12px; }
+}
