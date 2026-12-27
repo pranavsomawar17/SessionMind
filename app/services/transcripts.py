@@ -25,13 +25,23 @@ def save_transcript(mid: int, text: str, ts: float, speaker: str = GENERIC_SPEAK
     if not text:
         return None
     with db.session() as c:
-        cur = c.execute('INSERT INTO transcript(meeting_id,speaker,text,timestamp,source) VALUES(?,?,?,?,?)',
-                        (mid, speaker, text, ts, source))
-        return dict(c.execute('SELECT * FROM transcript WHERE id=?', (cur.lastrowid,)).fetchone())
+        return _insert_line(c, mid, text, ts, speaker, source)
 
 
-def ingest_audio_chunk(mid: int, data: bytes, filename: str | None, started_at: float | None, speaker: str | None) -> dict:
+def _insert_line(c, mid, text, ts, speaker, source):
+    cur = c.execute('INSERT INTO transcript(meeting_id,speaker,text,timestamp,source) VALUES(?,?,?,?,?)',
+                    (mid, speaker, text, ts, source))
+    return dict(c.execute('SELECT * FROM transcript WHERE id=?', (cur.lastrowid,)).fetchone())
+
+
+def ingest_audio_chunk(mid: int, data: bytes, filename: str | None, started_at: float | None,
+                       speaker: str | None, chunk_id: str | None = None) -> dict:
     """Decode one browser audio chunk, transcribe it and store the lines."""
+    duplicate = {'ok': True, 'duplicate': True, 'segments': []}
+    if chunk_id:
+        with db.session() as c:
+            if c.execute('SELECT 1 FROM audio_chunks WHERE meeting_id=? AND chunk_id=?', (mid, chunk_id)).fetchone():
+                return duplicate
     ext = Path(filename or 'capture.webm').suffix.lower() or '.webm'
     media = config.media_dir()
     media.mkdir(parents=True, exist_ok=True)
@@ -44,14 +54,18 @@ def ingest_audio_chunk(mid: int, data: bytes, filename: str | None, started_at: 
         base = started_at or time.time() - float(result.get('duration') or 0)
         label = (speaker or '').strip() or GENERIC_SPEAKER
         created = []
-        for s in result.get('segments') or []:
-            row = save_transcript(mid, s['text'], base + parse_ts(s.get('start')), label)
-            if row:
-                created.append(row)
-        if not created and result.get('text') and not result.get('segments'):
-            row = save_transcript(mid, result['text'], base, label)
-            if row:
-                created.append(row)
+        segments = result.get('segments') or [{'text': result.get('text')}]
+        with db.session() as c:
+            # Commit the receipt and every segment together, including concurrent retries.
+            if chunk_id:
+                receipt = c.execute('INSERT OR IGNORE INTO audio_chunks(meeting_id, chunk_id) VALUES(?,?)', (mid, chunk_id))
+                if not receipt.rowcount:
+                    return duplicate
+            for segment in segments:
+                text = (segment.get('text') or '').strip()
+                if text:
+                    ts = base + parse_ts(segment.get('start'))
+                    created.append(_insert_line(c, mid, text, ts, label, LIVE_SOURCE))
         return {'ok': True, 'text': result.get('text', ''), 'segments': created}
     finally:
         for p in (src, wav):

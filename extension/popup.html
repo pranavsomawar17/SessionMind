@@ -1,0 +1,54 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <title>SessionMind</title>
+  <link rel="stylesheet" href="popup.css">
+</head>
+<body>
+  <header>
+    <img src="icons/32.png" alt="" width="28" height="28">
+    <strong>SessionMind</strong>
+    <a id="settings" class="quiet" target="_blank">AI settings</a>
+  </header>
+  <main>
+    <p id="loading" role="status">Connecting to SessionMind…</p>
+    <form id="setup" hidden>
+      <div class="source">
+        <div class="status"><i></i> Current tab</div>
+        <p id="tab"></p>
+      </div>
+      <label>Meeting title<input id="title" required maxlength="160" placeholder="Weekly sync"></label>
+      <label>Project<select id="project"></select></label>
+      <label id="newProject" hidden>New project name<input id="projectName" maxlength="100"></label>
+      <div class="options">
+        <label class="switch">Include my microphone<input type="checkbox" id="mic"></label>
+        <div id="micFields" hidden>
+          <label>Your speaker name<input id="name" maxlength="70" placeholder="Me"></label>
+          <p>Your microphone records separately, even if you mute yourself in the meeting.</p>
+        </div>
+        <label class="switch">Save tab snapshots every 30s<input type="checkbox" id="screens"></label>
+      </div>
+      <p id="engines"></p>
+      <button class="primary" id="start">Start recording</button>
+    </form>
+    <section id="meeting" hidden>
+      <div class="status"><i></i><span id="phase"></span><time id="timer"></time></div>
+      <h1 id="meetingTitle"></h1>
+      <p id="stats"></p>
+      <div class="excerpt" id="excerpt"></div>
+      <button id="stop" class="stop">Stop &amp; generate report</button>
+      <div id="links" hidden>
+        <a id="view" class="primary button" target="_blank">Open report</a>
+        <a id="word" class="button" target="_blank">Download Word</a>
+      </div>
+    </section>
+    <p id="message" role="alert" hidden></p>
+    <button id="retry" hidden>Retry</button>
+    <button id="partial" hidden>Finish without unsent audio</button>
+    <button id="reset" class="quiet" hidden>New meeting</button>
+  </main>
+  <footer><a id="home" target="_blank">Open SessionMind ↗</a><span id="connection"></span></footer>
+  <script type="module" src="popup.js"></script>
+</body>
+</html>

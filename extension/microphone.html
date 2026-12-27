@@ -1,0 +1,19 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <title>SessionMind · Microphone access</title>
+  <link rel="stylesheet" href="popup.css">
+  <style>body { margin: 12vh auto; max-width: 100%; }</style>
+</head>
+<body>
+  <header><img src="icons/32.png" alt="" width="28" height="28"><strong>SessionMind</strong></header>
+  <main>
+    <h1>Include your voice</h1>
+    <p id="explain">Allow access once, then return to your meeting tab and switch on the microphone in SessionMind. It records independently of your meeting’s mute button.</p>
+    <button class="primary" id="allow">Allow microphone access</button>
+    <p id="message" role="status" hidden></p>
+  </main>
+  <script src="microphone.js"></script>
+</body>
+</html>

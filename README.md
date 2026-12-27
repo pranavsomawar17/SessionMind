@@ -22,6 +22,7 @@ in the cloud (<strong>Groq</strong>) or 100% locally (<strong>Ollama + Whisper</
 
 <p>
 <a href="#quickstart">Get started</a> ·
+<a href="#chrome-extension">Chrome extension</a> ·
 <a href="#demo">Demo</a> ·
 <a href="examples/demo_report.md">Sample report</a> ·
 <a href="#configuration">Configuration</a>
@@ -86,7 +87,21 @@ Open **Settings** in the header. Saving applies the changes immediately to new r
 
 This is a single-user, local app. Settings override `.env` and apply to clients of the same server. The server stores the key in plaintext in `DATA_DIR/sessionmind-settings.json` with owner-only file permissions on Unix. Git ignores this file. The settings API returns key presence only. The `OLLAMA_URL` environment variable sets the Ollama server address.
 
-Local clients can use `GET /api/settings`, `PATCH /api/settings` and `GET /api/settings/ollama-models`. See `/docs` for the field names. Browser settings changes use the local app's own origin. A future extension can open that page for setup and keep credentials on the backend.
+Local clients can use `GET /api/settings`, `PATCH /api/settings` and `GET /api/settings/ollama-models`. See `/docs` for the field names. Browser settings changes use the local app's own origin. The Chrome extension opens that page for setup and keeps credentials on the backend.
+
+## Chrome extension
+
+The [Manifest V3 extension](extension/) captures a single meeting tab in Chrome 116 or newer. The local SessionMind app handles transcription, project history, report generation and credentials for both cloud and local setups.
+
+1. Start the app with `./run.sh` and keep it running at `http://127.0.0.1:8000`. For local speech recognition, use `./run.sh --local` with **Whisper** or install **Faster Whisper** using `venv/bin/python -m pip install faster-whisper`.
+2. Open `chrome://extensions`, turn on **Developer mode**, click **Load unpacked** and select the repository’s `extension/` folder. Pin SessionMind in Chrome. The folder is ready to load directly.
+3. Click **AI settings** in the extension. For cloud processing, select **Groq**, enter your own key and model IDs, then save. For key-free local processing, select **Ollama**, choose an installed model, choose your local speech engine and set screenshot text to **Off** or a local vision model.
+4. Return to the meeting tab. Open SessionMind, choose a project and meeting title, then click **Start recording**. Tab sound continues playing. You can close the popup and switch tabs while the **REC** badge is visible.
+5. Reopen SessionMind to check the latest transcript and click **Stop & generate report**. Closing the captured tab also ends recording. Keep Chrome open through processing. When the checkmark appears, open the report or download the Word file. Past reports are in **Project history**.
+
+**Capture options** default to tab audio only. To include your own voice, enable **Include my microphone**, grant access on the setup page if prompted, and enable it on the meeting tab. You can label your voice by name. Microphone capture runs independently of the meeting site's mute button. Optional snapshots save an image of the captured tab every 30 seconds. Record with the participants’ permission.
+
+**Recovery.** If an audio upload fails, the extension keeps the unsent segments in memory for retry after recording stops. Fix the connection or key and click **Retry audio uploads** before closing Chrome. Retried segments have unique IDs to prevent duplicate transcript lines. The extension keeps the last project selection in local storage and the current meeting preview in browser session storage.
 
 ## Using SessionMind
 

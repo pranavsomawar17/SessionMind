@@ -116,6 +116,22 @@ def test_tiny_audio_is_ignored_and_stt_errors_become_422():
         assert r.status_code == 422
 
 
+def test_extension_retries_commit_each_audio_segment_once(tmp_path):
+    data = _wav_bytes(tmp_path / 'audio.wav')
+    with make_client() as client:
+        mid = start_meeting(client)['id']
+
+        def upload(chunk, content=data):
+            return client.post(f'/api/meetings/{mid}/audio', files={'audio': ('chunk.wav', content)},
+                               data={'chunk_id': chunk, 'started_at': '1000'})
+
+        assert upload('tab-1', b'x' * 5000).status_code == 422
+        assert len(upload('tab-1').json()['segments']) == 2
+        assert upload('tab-1').json()['duplicate']
+        assert len(upload('mic-1').json()['segments']) == 2
+        assert len(client.get(f'/api/meetings/{mid}').json()['transcript']) == 4
+
+
 # ---------------------------------------------------------------- live insights
 def test_live_analysis_extracts_items_with_real_timestamps_and_is_incremental():
     llm = ScriptedLLM()

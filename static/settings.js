@@ -86,7 +86,10 @@ fields.stt_provider.onchange = updateFields
 fields.vision_provider.onchange = updateFields
 fields.remove_saved_key.onchange = updateFields
 $('cancelSettings').onclick = () => dialog.close()
-dialog.onclose = () => settingsForm.reset()
+dialog.onclose = () => {
+  settingsForm.reset()
+  if (location.hash === '#settings') window.history.replaceState(null, '', location.pathname)
+}
 
 settingsForm.onsubmit = async event => {
   event.preventDefault()
@@ -110,3 +113,9 @@ settingsForm.onsubmit = async event => {
     $('saveSettings').disabled = false
   }
 }
+
+function openLinkedSettings() {
+  if (location.hash === '#settings' && !dialog.open) $('settingsButton').click()
+}
+window.addEventListener('hashchange', openLinkedSettings)
+openLinkedSettings()

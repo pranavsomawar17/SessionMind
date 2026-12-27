@@ -82,7 +82,8 @@ def get_meeting(mid: int):
 # Plain `def` (not async): FastAPI runs these in worker threads, so decoding and transcribing
 # one chunk does not block every other request.
 @router.post('/api/meetings/{mid}/audio')
-def audio(mid: int, audio: UploadFile = File(...), started_at: float | None = Form(None), speaker: str | None = Form(None)):
+def audio(mid: int, audio: UploadFile = File(...), started_at: float | None = Form(None),
+          speaker: str | None = Form(None), chunk_id: str | None = Form(None, max_length=64)):
     with db.session() as c:
         m = c.execute('SELECT status FROM meetings WHERE id=?', (mid,)).fetchone()
     if not m:
@@ -93,7 +94,7 @@ def audio(mid: int, audio: UploadFile = File(...), started_at: float | None = Fo
     if len(data) < 4000:
         return {'ok': True, 'ignored': True, 'reason': 'small audio'}
     try:
-        return ingest_audio_chunk(mid, data, audio.filename, started_at, speaker)
+        return ingest_audio_chunk(mid, data, audio.filename, started_at, speaker, chunk_id)
     except Exception as e:
         log.warning('Audio chunk failed: %s', e)
         raise HTTPException(422, f'Audio processing error: {e}')
