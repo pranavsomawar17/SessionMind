@@ -1,9 +1,9 @@
 {
   "manifest_version": 3,
   "name": "SessionMind",
-  "version": "2.0.0",
+  "version": "2.1.0",
   "minimum_chrome_version": "116",
-  "description": "Record a meeting tab and generate project reports with your Groq API key or offline Whisper and local Ollama.",
+  "description": "Turn meeting tab audio into transcripts, summaries, tasks and mind maps using your own Groq keys or local Ollama.",
   "permissions": [
     "activeTab",
     "tabCapture",
@@ -30,6 +30,7 @@
   },
   "options_page": "settings.html",
   "content_security_policy": {
-    "extension_pages": "script-src 'self' 'wasm-unsafe-eval'; object-src 'none'; connect-src 'self' https://api.groq.com http://127.0.0.1:11434"
-  }
+    "extension_pages": "script-src 'self' 'wasm-unsafe-eval'; object-src 'none'; worker-src 'self'; connect-src 'self' https://api.groq.com http://127.0.0.1:11434"
+  },
+  "homepage_url": "https://github.com/pranavsomawar17/SessionMind"
 }

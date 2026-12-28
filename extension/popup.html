@@ -27,9 +27,12 @@
           <label>Your speaker name<input id="name" maxlength="70" placeholder="Me"></label>
           <p>Your microphone records separately, even if you mute yourself in the meeting.</p>
         </div>
-        <label class="switch">Save tab snapshots every 30s<input type="checkbox" id="screens"></label>
+        <label class="switch"><span id="snapshotLabel">Capture screenshots</span><input type="checkbox" id="screens"></label>
+        <label class="switch" id="slideToggle" hidden><span id="slideLabel">Read slide text with OCR</span><input type="checkbox" id="slides"></label>
       </div>
       <p id="engines"></p>
+      <p id="disclosure"></p>
+      <label class="consent"><input type="checkbox" id="consent" required>I have permission to record and agree to this processing.</label>
       <button class="primary" id="start">Start recording</button>
     </form>
     <section id="meeting" hidden>
@@ -37,6 +40,7 @@
       <h1 id="meetingTitle"></h1>
       <p id="stats"></p>
       <div class="excerpt" id="excerpt"></div>
+      <button id="snapshot" hidden>Take screenshot now</button>
       <button id="stop" class="stop">Stop &amp; generate report</button>
       <div id="links" hidden>
         <a id="view" class="primary button" target="_blank">Open report</a>
@@ -48,7 +52,7 @@
     <button id="partial" hidden>Finish without failed audio</button>
     <button id="reset" class="quiet" hidden>New meeting</button>
   </main>
-  <footer><a id="home" href="history.html" target="_blank">Meeting history ↗</a><span id="connection"></span></footer>
+  <footer><a id="home" href="history.html" target="_blank">Meeting history ↗</a><span id="connection"></span><a target="_blank" rel="noreferrer" href="https://github.com/pranavsomawar17/SessionMind/blob/main/PRIVACY.md">Privacy ↗</a></footer>
   <script type="module" src="popup.js"></script>
 </body>
 </html>

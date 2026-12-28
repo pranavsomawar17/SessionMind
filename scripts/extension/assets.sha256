@@ -5,7 +5,7 @@ b5d65a59060e68c4ff940e1eddfa6f94b2d68fdf58ed7f4dd57721c997e35e9d  ../../extensio
 8cc1f687e0159e977addb6b85e274dbd11e622cf151f4fcb7b85d49622ea43e7  ../../extension/vendor/fflate.js
 08fb86ec433c78bfb032c5d84a68b8e8e5a8d81268fa39e24314179a5767a5b9  ../../extension/vendor/ort-wasm-simd-threaded.jsep.mjs
 c46655e8a94afc45338d4cb2b840475f88e5012d524509916e505079c00bfa39  ../../extension/vendor/ort-wasm-simd-threaded.jsep.wasm
-aa5002b70e789798da263f5f99c62bd3e8fcd0c119258a493c40c180648365fa  ../../extension/vendor/transformers.min.js
+81e26d173019c122aab69160e8fda1fef71fa9299489bfc445a154af78e3bd26  ../../extension/vendor/transformers.min.js
 d1d347fdb422e6347c2f843a90d375aa67ea3f4b3e20d2c3075f9a9f6243685b  ../../extension/vendor/whisper-base/config.json
 3bba359e33fdd6dc1c10f71846a477d339b0242f462f70ea1dd73274caa38d05  ../../extension/vendor/whisper-base/generation_config.json
 a6beb6baabb66f00b6a686d828c95ffca6146d51900cbad0266cad38f64cf861  ../../extension/vendor/whisper-base/onnx/decoder_model_merged_quantized.onnx

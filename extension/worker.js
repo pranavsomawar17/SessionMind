@@ -1,3 +1,9 @@
+import {migrateHistory} from './store.js'
+
+chrome.runtime.onInstalled.addListener(({reason}) => {
+  if (reason === 'update') migrateHistory().catch(() => console.warn('Meeting migration did not finish.'))
+})
+
 // Only the recorder owns live streams. The worker can sleep between messages.
 const recorderURL = chrome.runtime.getURL('recorder.html')
 const badges = {
@@ -80,7 +86,7 @@ async function handle(message, sender) {
   } else if (message.type === 'retry' && session?.phase === 'failed') {
     await ensureRecorder()
     await command({type: 'rebuild', session})
-  } else if (['stop', 'retry', 'partial'].includes(message.type) && session) {
+  } else if (['snapshot', 'stop', 'retry', 'partial'].includes(message.type) && session) {
     await command(message)
   }
 }

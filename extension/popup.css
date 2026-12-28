@@ -86,3 +86,10 @@ time { margin-left: auto; font: 600 15px ui-monospace, monospace; color: #eef1f8
 .excerpt { line-height: 1.6; font-size: 13px; max-height: 180px; overflow: auto; margin-top: 14px; }
 #reset { background: transparent; border: 0; padding: 2px; }
 #links { font-size: 13px; }
+#disclosure { margin-top: 8px; }
+.consent { display: flex; gap: 8px; font-size: 12px; align-items: flex-start; cursor: pointer; }
+.consent input { width: 16px; height: 16px; flex: none; margin: 1px 0; accent-color: var(--mint); }
+#setup label { margin-top: 7px; }
+#setup .switch { margin: 0; }
+#setup .options { margin: 8px 0; }
+#engines { overflow-wrap: anywhere; }

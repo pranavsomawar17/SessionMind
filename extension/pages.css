@@ -34,3 +34,37 @@ details img { width: 100%; }
   header, .actions, details:not([open]) { display: none; }
   article, li { break-inside: avoid; }
 }
+.preferences { max-width: 1110px; margin-top: 20px; }
+.preferences p { font-size: 13px; }
+.preferences label { margin-top: 12px; }
+.preferences button { margin-top: 10px; }
+.key-heading, #keys > div, .models { display: flex; align-items: center; gap: 12px; }
+.key-heading { margin-top: 18px; justify-content: space-between; font-size: 14px; }
+#keys button, #keys input { margin-top: 7px; }
+#keys button { color: #ffb4be; }
+.models label { flex: 1; min-width: 0; }
+#preset, #addKey { font-size: 13px; color: var(--mint); padding: 5px 10px; }
+@media (max-width: 560px) { .models { display: block; } }
+
+#config { display: grid; grid-template-columns: 3fr 5fr; align-items: start; gap: 34px; margin-top: 18px; }
+#config section { padding: 18px; border: 1px solid var(--border); background: #141820; border-radius: 16px; }
+#config .choices label:first-child { margin-top: 0; }
+#config .choices button { width: 100%; margin-top: 22px; }
+#config .choices { min-width: 0; }
+#config #feedback { font-size: 14px; }
+#config section h2 { color: var(--mint); }
+#config section p:last-child { margin-bottom: 0; }
+@media (max-width: 760px) {
+  #config { grid-template-columns: 1fr; gap: 22px; }
+  #config .choices { display: contents; }
+  #config section { grid-row: 2; }
+}
+.task { display: grid; grid-template-columns: minmax(100px, 1fr) 4fr minmax(120px, 1fr); gap: 16px; align-items: baseline; padding: 6px 0; }
+.task strong { color: var(--mint); }
+.task small { color: var(--muted); text-align: right; }
+@media (max-width: 560px) {
+  .task { grid-template-columns: 1fr; gap: 3px; }
+  .task small { text-align: left; }
+}
+@media print { .task strong, .task small { color: black; } }
+#config section p { margin: 6px 0; }

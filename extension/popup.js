@@ -1,4 +1,4 @@
-import {setupIssue} from './api.js'
+import {setupIssue, visionModel} from './api.js'
 import {settings, meetings} from './store.js'
 
 const $ = id => document.getElementById(id)
@@ -34,7 +34,16 @@ function checkSetup() {
   $('connection').textContent = local ? 'On device' : 'Groq'
   $('engines').textContent = 'Reports · ' + (local ? status.ollamaModel : status.groqModel) +
     '\nAudio · ' + (local ? 'Whisper Base in Chrome' : status.speechModel)
-  if ($('screens').checked) $('engines').textContent += '\nSnapshots stay in Chrome.'
+  $('snapshotLabel').textContent = status.snapshotSeconds ? 'Screenshots every ' + status.snapshotSeconds + 's' : 'Manual screenshots'
+  $('slideToggle').hidden = !visionModel(status) || !$('screens').checked
+  $('slideLabel').textContent = local ? 'Read slide text with Ollama' : 'Send screenshots to Groq for OCR'
+  if ($('slideToggle').hidden) $('slides').checked = false
+  $('disclosure').textContent = local
+    ? 'Chrome transcribes audio. Local Ollama receives meeting text and prior local project context.'
+    : 'Groq receives audio, meeting title, transcript and recent Groq project context.'
+  if ($('screens').checked) $('disclosure').textContent += $('slides').checked
+    ? (local ? ' Local Ollama also receives screenshots.' : ' Groq also receives full tab screenshots.') : ' Snapshots stay in Chrome.'
+  $('disclosure').textContent += ' History is saved in Chrome.'
 }
 
 function updateProject() {
@@ -104,6 +113,8 @@ function render(session) {
   const live = session.phase === 'recording'
   const blocked = session.phase === 'blocked'
   const ready = session.phase === 'ready'
+  $('snapshot').hidden = !live || !session.screenshots
+  if (session.skipped) $('stats').textContent += ' · ' + session.skipped + ' duplicates skipped'
   $('stop').hidden = !live
   $('links').hidden = !ready
   $('reset').hidden = !ready && session.phase !== 'failed'
@@ -125,6 +136,7 @@ function render(session) {
 }
 
 $('mic').onchange = async () => {
+  $('consent').checked = false
   if ($('mic').checked) {
     const permission = await navigator.permissions.query({name: 'microphone'})
     if (permission.state !== 'granted') {
@@ -136,7 +148,10 @@ $('mic').onchange = async () => {
   $('micFields').hidden = !$('mic').checked
 }
 $('project').onchange = updateProject
-$('screens').onchange = checkSetup
+$('screens').onchange = $('slides').onchange = () => {
+  $('consent').checked = false
+  checkSetup()
+}
 
 $('setup').onsubmit = async event => {
   event.preventDefault()
@@ -150,7 +165,9 @@ $('setup').onsubmit = async event => {
       projectId: $('project').value,
       projectName: $('project').value ? $('project').selectedOptions[0].text : $('projectName').value.trim(),
       provider: status.provider,
-      chunkSeconds: 22,
+      chunkSeconds: status.provider === 'groq' ? 45 : 22,
+      consent: $('consent').checked,
+      slides: $('slides').checked,
       microphone: $('mic').checked,
       speaker: $('name').value.trim(),
       screenshots: $('screens').checked
@@ -163,7 +180,7 @@ $('setup').onsubmit = async event => {
   }
 }
 
-for (const type of ['stop', 'partial', 'reset', 'retry']) {
+for (const type of ['snapshot', 'stop', 'partial', 'reset', 'retry']) {
   $(type).onclick = async () => {
     if (type === 'retry' && !current) return setup()
     if (type === 'partial' && !confirm('Discard unprocessed segments and report only on the saved transcript?')) return

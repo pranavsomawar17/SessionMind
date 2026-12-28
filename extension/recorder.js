@@ -1,4 +1,5 @@
-import {setupIssue, transcribe} from './api.js'
+import {fingerprint, isDuplicate} from './snapshots.js'
+import {setupIssue, transcribe, readSlide, visionModel} from './api.js'
 import {makeReport} from './report.js'
 import {settings, meeting, meetings, saveMeeting, saveSnapshot} from './store.js'
 
@@ -10,6 +11,8 @@ let playback
 let rotation
 let snapshots
 let snapshotSave
+let captureFrame
+const frames = []
 let progress = Promise.resolve()
 const streams = []
 const recorders = new Set()
@@ -93,24 +96,45 @@ async function saveFrame(video) {
   canvas.width = Math.min(1280, video.videoWidth)
   canvas.height = Math.round(video.videoHeight * canvas.width / video.videoWidth)
   canvas.getContext('2d').drawImage(video, 0, 0, canvas.width, canvas.height)
+  const pixels = fingerprint(canvas)
+  const skip = () => publish({skipped: (session.skipped || 0) + 1})
+  if (isDuplicate(frames, pixels)) return skip()
   const image = await new Promise(resolve => canvas.toBlob(resolve, 'image/jpeg', 0.75))
   if (!image) throw new Error('Unable to capture the tab image.')
+  let text = ''
+  if (session.slides) {
+    try {
+      text = await readSlide(config, image)
+    } catch {
+      publish({warning: 'Some screenshots could not be read. Check your OCR model in settings.'})
+    }
+    if (text && isDuplicate(frames, pixels, text)) return skip()
+  }
   await saveSnapshot({meetingId: session.id, time: timestamp, image})
+  frames.push({pixels, text})
   publish({images: session.images + 1})
+  if (text && text !== record.slides.at(-1)?.text) {
+    record.slides.push({timestamp: timestamp * 1000, text})
+    await saveMeeting(record)
+  }
 }
 
 function watchVideo(stream) {
   const video = document.createElement('video')
   video.muted = true
   video.srcObject = stream
-  const capture = () => {
+  captureFrame = () => {
     if (session.phase !== 'recording' || snapshotSave || !video.videoWidth) return
     snapshotSave = saveFrame(video)
       .catch(() => publish({warning: 'Some snapshots could not be saved.'}))
       .finally(() => { snapshotSave = null })
   }
-  video.play().then(capture).catch(() => publish({warning: 'Snapshots unavailable.'}))
-  snapshots = setInterval(capture, 30000)
+  video.play().then(() => {
+    if (config.snapshotSeconds && session.phase === 'recording') {
+      captureFrame()
+      snapshots = setInterval(captureFrame, config.snapshotSeconds * 1000)
+    }
+  }).catch(() => publish({warning: 'Snapshots unavailable.'}))
 }
 
 function releaseMedia() {
@@ -123,6 +147,7 @@ function releaseMedia() {
 }
 
 async function start(options) {
+  if (!options.consent) throw new Error('Confirm recording permission before starting.')
   config = await settings()
   if (options.provider !== config.provider || setupIssue(config)) throw new Error('Reopen the popup to check AI settings.')
   const mandatory = {chromeMediaSource: 'tab', chromeMediaSourceId: options.streamId}
@@ -142,11 +167,14 @@ async function start(options) {
   const projectId = options.projectId || crypto.randomUUID()
   record = {
     id: crypto.randomUUID(), projectId, projectName: options.projectName || 'My Project',
-    title: options.title, startedAt: Date.now(), lines: [], provider: config.provider
+    speechModel: config.provider === 'groq' ? config.speechModel : 'Whisper Base',
+    ocrModel: options.slides ? visionModel(config) : '',
+    title: options.title, startedAt: Date.now(), lines: [], slides: [], provider: config.provider
   }
   await saveMeeting(record)
   session = {
     id: record.id, projectId, provider: record.provider, title: record.title, phase: 'recording', startedAt: record.startedAt,
+    slides: Boolean(visionModel(config) && options.screenshots && options.slides),
     lines: 0, images: 0, unsent: 0, microphone: options.microphone, screenshots: options.screenshots
   }
   for (const source of streams) {
@@ -162,8 +190,8 @@ async function start(options) {
       finish('Chrome could not continue recording.')
     }
   }, Math.max(5, options.chunkSeconds) * 1000)
-  if (options.screenshots) watchVideo(tab)
   await publish({})
+  if (options.screenshots) watchVideo(tab)
 }
 
 async function generate() {
@@ -221,6 +249,9 @@ async function handle(message) {
   } else if (message.type === 'rebuild') {
     session = message.session
     generate()
+  } else if (message.type === 'snapshot' && session?.phase === 'recording') {
+    if (!captureFrame || snapshotSave) throw new Error('Wait for the current screenshot to finish.')
+    captureFrame()
   } else if (message.type === 'stop') {
     finish()
   } else if (session?.phase === 'blocked') {

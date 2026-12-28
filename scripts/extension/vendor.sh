@@ -6,6 +6,7 @@ dest=../../extension/vendor
 model="$dest/whisper-base"
 mkdir -p "$model/onnx"
 cp node_modules/@huggingface/transformers/dist/{transformers.min.js,ort-wasm-simd-threaded.jsep.{wasm,mjs}} "$dest/"
+node local-runtime.mjs
 cp node_modules/@huggingface/transformers/LICENSE "$dest/Apache-2.0.txt"
 cp node_modules/fflate/LICENSE "$dest/fflate-LICENSE.txt"
 cp node_modules/fflate/esm/browser.js "$dest/fflate.js"

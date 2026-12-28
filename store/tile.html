@@ -1,0 +1,33 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<title>SessionMind · Store tile</title>
+<style>
+  * { box-sizing: border-box; }
+  body { width: 440px; height: 280px; margin: 0; background: #101319; color: #f3f5fb; font-family: system-ui, sans-serif; text-align: center; }
+  .graphic { display: flex; align-items: center; justify-content: center; padding-top: 46px; gap: 22px; }
+  .bars { height: 90px; display: flex; align-items: center; gap: 7px; }
+  .bars:last-child { transform: rotate(180deg); }
+  i { display: block; background: #67e3c1; width: 4px; border-radius: 8px; }
+  i:nth-child(-n+4) { opacity: .36; }
+  i:nth-child(n+5):nth-child(-n+8) { opacity: .68; }
+  h1 { font-size: 42px; letter-spacing: -1.8px; margin: 15px 0 3px; }
+  p { color: #b8c1d0; font-size: 17px; margin: 0; }
+</style>
+<div class="graphic">
+  <div class="bars"></div>
+  <img src="mark.png" width="84" height="84" alt="">
+  <div class="bars"></div>
+</div>
+<h1>SessionMind</h1>
+<p>Meeting transcripts and action items</p>
+<script>
+  for (const bar of document.querySelectorAll('.bars')) {
+    for (const height of [5,11,24,10,18,32,52,33,20,39,69,36,18]) {
+      const line = document.createElement('i')
+      line.style.height = height + 'px'
+      bar.append(line)
+    }
+  }
+</script>
+</html>
