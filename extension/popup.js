@@ -1,4 +1,5 @@
-import {setupIssue, visionModel} from './api.js'
+import {profile, providerLabel} from './providers.js'
+import {setupIssue} from './api.js'
 import {settings, meetings} from './store.js'
 
 const $ = id => document.getElementById(id)
@@ -31,18 +32,22 @@ function checkSetup() {
   $('start').disabled = Boolean(issue) || !validTab
   message(issue || (!validTab ? 'Open the extension on a meeting website.' : ''))
   const local = status.provider === 'ollama'
-  $('connection').textContent = local ? 'On device' : 'Groq'
-  $('engines').textContent = 'Reports · ' + (local ? status.ollamaModel : status.groqModel) +
-    '\nAudio · ' + (local ? 'Whisper Base in Chrome' : status.speechModel)
+  const name = providerLabel(status)
+  $('connection').textContent = local ? 'On device' : name
+  $('engines').textContent = $('disclosure').textContent = ''
+  $('slideToggle').hidden = true
+  if (issue) return
+  const {base, model, speech, vision} = profile(status)
+  $('engines').textContent = 'Reports · ' + model + '\nAudio · ' + (speech || 'Whisper Base in Chrome')
   $('snapshotLabel').textContent = status.snapshotSeconds ? 'Screenshots every ' + status.snapshotSeconds + 's' : 'Manual screenshots'
-  $('slideToggle').hidden = !visionModel(status) || !$('screens').checked
-  $('slideLabel').textContent = local ? 'Read slide text with Ollama' : 'Send screenshots to Groq for OCR'
+  $('slideToggle').hidden = !vision || !$('screens').checked
+  $('slideLabel').textContent = 'Read slide text with ' + name
   if ($('slideToggle').hidden) $('slides').checked = false
-  $('disclosure').textContent = local
-    ? 'Chrome transcribes audio. Local Ollama receives meeting text and prior local project context.'
-    : 'Groq receives audio, meeting title, transcript and recent Groq project context.'
+  const target = status.provider === 'custom' ? base : name
+  $('disclosure').textContent = (speech ? '' : 'Chrome transcribes audio. ') + target +
+    ' receives ' + (speech ? 'audio, ' : '') + 'meeting title, transcript and recent project context.'
   if ($('screens').checked) $('disclosure').textContent += $('slides').checked
-    ? (local ? ' Local Ollama also receives screenshots.' : ' Groq also receives full tab screenshots.') : ' Snapshots stay in Chrome.'
+    ? ' This also sends full tab screenshots.' : ' Snapshots stay in Chrome.'
   $('disclosure').textContent += ' History is saved in Chrome.'
 }
 
@@ -165,7 +170,9 @@ $('setup').onsubmit = async event => {
       projectId: $('project').value,
       projectName: $('project').value ? $('project').selectedOptions[0].text : $('projectName').value.trim(),
       provider: status.provider,
-      chunkSeconds: status.provider === 'groq' ? 45 : 22,
+      endpoint: status.provider === 'custom' ? profile(status).base : undefined,
+      localSpeech: !profile(status).speech,
+      chunkSeconds: profile(status).speech ? 45 : 22,
       consent: $('consent').checked,
       slides: $('slides').checked,
       microphone: $('mic').checked,

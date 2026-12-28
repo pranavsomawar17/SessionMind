@@ -1,16 +1,17 @@
-# SessionMind 2.1 · Chrome Web Store submission
+# SessionMind 2.2 · Chrome Web Store submission
 
 Use the [Chrome Web Store Developer Dashboard](https://chrome.google.com/webstore/devconsole) with the registered publisher account. The ZIP is the upload package. Store images, the privacy policy and reviewer notes belong in the dashboard outside the ZIP. Public installation becomes available after submission, review and publication.
 
 ## Listing
 
 - **Name** — SessionMind
+- **Distribution** — Public, free, no in-app purchases
 - **Category** — Productivity, Workflow & Planning
 - **Language** — English
 - **Homepage** — https://github.com/pranavsomawar17/SessionMind
 - **Support** — https://github.com/pranavsomawar17/SessionMind/issues
 - **Privacy policy** — https://github.com/pranavsomawar17/SessionMind/blob/main/PRIVACY.md
-- **Images** — [128 px icon](../extension/icons/128.png), [440 × 280 promotional tile](images/tile.png), [report](images/report.png), [mind map](images/map.png), [settings](images/settings.png). The three 1280 × 800 screenshots show the actual extension with synthetic meeting data and test credentials.
+- **Images** — [128 px icon](../extension/icons/128.png), [440 × 280 promotional tile](images/tile.png), [report](images/report.png), [mind map](images/map.png), [settings](images/settings.png), [provider selection](images/provider.png). The four 1280 × 800 screenshots show the actual extension with synthetic meeting data and test credentials.
 
 ### Description
 
@@ -22,7 +23,9 @@ Turn a meeting tab into a report you can review, print or download as a Word doc
 - Capture screenshots manually or on a timer. Repeated frames are skipped. Choose optional OCR to read presentation text.
 - Reopen and delete reports from your local meeting history.
 
-Choose Groq with your own API keys or local Ollama with bundled Whisper. Groq mode sends audio and meeting text directly to Groq. Enabling Groq OCR also sends full tab screenshots. Groq account limits and pricing apply. Local mode requires Ollama with an installed model and may require allowing this extension’s origin. No SessionMind account or backend is required.
+SessionMind is free. Use bundled Whisper with a locally installed Ollama model to avoid API fees. You may need to allow this extension’s origin in Ollama. No SessionMind account or backend is required.
+
+You can also bring your own API keys for Groq, OpenAI, Google Gemini, OpenRouter or a compatible HTTPS API. Third-party fees and limits may apply. The selected service receives meeting text and recent project context. Groq transcribes audio remotely. Other cloud options use local transcription unless you select a supported speech API. Enabling OCR sends tab screenshots to the selected provider.
 
 Record only with permission. Microphone recording is independent of the meeting website’s mute setting. Check the transcript before acting on AI-generated reports.
 
@@ -37,6 +40,7 @@ Record only with permission. Microphone recording is independent of the meeting 
 | offscreen | Continue recording, transcription and reporting while the popup is closed. |
 | storage | Maintain the recording preview and remember the last selected project. |
 | https://api.groq.com/* | Validate user keys and process audio, meeting text and explicitly enabled OCR through Groq. |
+| `https://*/*` (optional) | Users can choose an arbitrary HTTPS API. Saving a profile requests access only to the chosen host for meeting reports and optional audio and OCR requests. |
 | http://127.0.0.1/* | List installed models and request reports or optional OCR from the user's local Ollama instance. The content security policy restricts requests to port 11434. |
 
 **Remote code** — No. Scripts, WASM and Whisper assets ship in the package. API responses are treated as data. The extension allows local WebAssembly for Whisper. See [dependency information](../extension/NOTICE.md).
@@ -49,6 +53,7 @@ Record only with permission. Microphone recording is independent of the meeting 
 2. Set screenshot timing to manual, save, and open the extension on an HTTPS tab playing a short non-sensitive spoken presentation. Check screenshot capture, leave OCR off, confirm recording permission and start. Reopen the popup and take two screenshots of the same static slide. The repeated image is skipped.
 3. Stop and generate the report after speech has played. Keep Chrome open through processing. Open the report, download Word, check the screenshot and transcript, then delete the meeting from history.
 4. Optional Groq test: enable the separate OCR switch before recording. Use a slide with text, then check extracted text in the report. To test previous context, record a second related meeting in the same project before deleting the first.
+5. To test a different provider, choose OpenAI, Google Gemini, OpenRouter or Custom. For Custom enter an OpenAI-compatible HTTPS base URL. Enter your test key and report model ID, leave speech and OCR blank, save and grant access to the selected host. Repeat the recording test. Chrome transcribes audio locally. Changing the custom URL clears entered credentials.
 
 ## Build and submit
 

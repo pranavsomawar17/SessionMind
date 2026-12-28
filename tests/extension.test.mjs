@@ -1,7 +1,8 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import {readFileSync} from 'node:fs'
-import {chat, verify, groqKeys, setupIssue} from '../extension/api.js'
+import {profile, normalizeBase, settingsForMeeting} from '../extension/providers.js'
+import {chat, verify, uniqueKeys, setupIssue} from '../extension/api.js'
 import {makeReport, parseReport, priorReports} from '../extension/report.js'
 import {isDuplicate} from '../extension/snapshots.js'
 import {defaults} from '../extension/store.js'
@@ -73,7 +74,7 @@ test('Word export uses literal text and valid package entries', () => {
 
 test('extension network policy excludes the SessionMind backend', () => {
   const manifest = JSON.parse(readFileSync(new URL('../extension/manifest.json', import.meta.url)))
-  assert.match(manifest.content_security_policy.extension_pages, /connect-src 'self' https:\/\/api\.groq\.com http:\/\/127\.0\.0\.1:11434$/)
+  assert.match(manifest.content_security_policy.extension_pages, /connect-src 'self' https: http:\/\/127\.0\.0\.1:11434$/)
 })
 
 test('unrelated local output retries on CPU, with no provider change', async () => {
@@ -90,7 +91,7 @@ test('unrelated local output retries on CPU, with no provider change', async () 
 
 test('Groq settings validate each selected key and never disclose a rejected credential', async t => {
   const keys = ['one', ' two ', 'one', '']
-  assert.deepEqual(groqKeys({keys}), ['one', 'two'])
+  assert.deepEqual(uniqueKeys(keys), ['one', 'two'])
   assert.ok(setupIssue(defaults))
   t.mock.method(globalThis, 'fetch', async (url, options) => {
     assert.ok(url.endsWith('/models'))
@@ -149,4 +150,68 @@ test('Word document has native tables, footer, image relationships and supported
   assert.match(body, /Captured at 00:15/)
   assert.match(body, /Evidence Transcript/)
   assert.doesNotMatch(body, /Unsupported claim/)
+})
+
+test('compatible report providers use isolated keys and local speech by default', async t => {
+  const endpoints = {
+    openai: 'https://api.openai.com/v1',
+    gemini: 'https://generativelanguage.googleapis.com/v1beta/openai',
+    openrouter: 'https://openrouter.ai/api/v1',
+    custom: 'https://vendor.example/api/v1'
+  }
+  const profiles = Object.fromEntries(Object.keys(endpoints).map(p =>
+    [p, {base: endpoints.custom, model: p + '-chat', keys: [p + '-secret']}]))
+  const calls = []
+  t.mock.method(globalThis, 'fetch', async (url, options) => {
+    calls.push([url, options.headers.Authorization, JSON.parse(options.body).model])
+    assert.equal(options.credentials, 'omit')
+    assert.equal(options.redirect, 'error')
+    return Response.json({choices: [{message: {content: '{"summary":"Lee will send the report."}'}}]})
+  })
+  for (const [provider, endpoint] of Object.entries(endpoints)) {
+    const config = {...defaults, provider, profiles, keys: ['groq-only']}
+    assert.equal(setupIssue(config), '')
+    assert.ok(!profile(config).speech)
+    const output = await makeReport(config, {...meeting, provider}, [])
+    assert.equal(output.model, provider + '-chat')
+    assert.deepEqual(calls.at(-1), [endpoint + '/chat/completions', 'Bearer ' + provider + '-secret', output.model])
+  }
+})
+
+test('custom API base must be HTTPS without credentials or a specific operation', () => {
+  for (const url of ['http://vendor.example', 'https://key@vendor.example', 'https://*.example',
+    'https://vendor.example/v1?key=test', 'https://vendor.example/#key', 'https://vendor.example/v1/chat/completions']) {
+    assert.throws(() => normalizeBase(url))
+  }
+  assert.equal(normalizeBase(' https://vendor.example/v1/ '), 'https://vendor.example/v1')
+  assert.throws(() => profile({provider: 'unknown'}))
+})
+
+test('custom endpoint retries and project history cannot cross URLs or change audio privacy', () => {
+  const row = {...meeting, provider: 'custom', localSpeech: true, endpoint: 'https://vendor.example/team1'}
+  const old = {...row, startedAt: 50, report}
+  const settings = {...defaults, profiles: {custom: {base: row.endpoint, model: 'a', keys: ['a']}}}
+  assert.equal(settingsForMeeting(settings, row).provider, 'custom')
+  const other = 'https://vendor.example/team2'
+  assert.equal(priorReports(row, [old, {...old, endpoint: other}, prior]).length, 1)
+  settings.profiles.custom.speech = 'transcribe'
+  assert.throws(() => settingsForMeeting(settings, row), /transcription mode/)
+  settings.profiles.custom.base = other
+  assert.throws(() => settingsForMeeting(settings, row), /original custom/)
+})
+
+test('custom backup keys never fall back to Groq credentials', async t => {
+  const config = {...defaults, provider: 'custom', keys: ['groq-only'],
+    profiles: {custom: {base: 'https://vendor.example/v1/', model: 'model', keys: ['bad', 'ok']}}}
+  const attempts = []
+  t.mock.method(globalThis, 'fetch', async (url, options) => {
+    assert.equal(url, 'https://vendor.example/v1/chat/completions')
+    attempts.push(options.headers.Authorization)
+    return attempts.length === 1 ? new Response('', {status: 401})
+      : Response.json({choices: [{message: {content: 'success'}}]})
+  })
+  assert.equal(await chat(config, 'test', {}), 'success')
+  assert.deepEqual(attempts, ['Bearer bad', 'Bearer ok'])
+  config.profiles.custom.keys = []
+  await assert.rejects(chat(config, 'test', {}), /Add a key/)
 })

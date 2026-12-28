@@ -1,3 +1,4 @@
+import {providerLabel, settingsForMeeting} from './providers.js'
 import {meetings, meeting, snapshots, removeMeeting, settings} from './store.js'
 import {makeReport, elapsed} from './report.js'
 import {setupIssue} from './api.js'
@@ -16,7 +17,7 @@ function add(parent, tag, text = '', style = '') {
 }
 
 function info(row) {
-  return [row.projectName, new Date(row.startedAt).toLocaleString(), row.provider === 'ollama' ? 'Local' : 'Groq'].join(' · ')
+  return [row.projectName, new Date(row.startedAt).toLocaleString(), row.endpoint || providerLabel(row)].join(' · ')
 }
 
 async function list() {
@@ -112,7 +113,7 @@ async function show() {
         remove.disabled = true
         retry.textContent = 'Writing report…'
         try {
-          const config = {...await settings(), provider: row.provider}
+          const config = settingsForMeeting(await settings(), row)
           if (setupIssue(config)) throw new Error(setupIssue(config))
           row.report = await makeReport(config, row, await meetings())
           await saveMeeting(row)

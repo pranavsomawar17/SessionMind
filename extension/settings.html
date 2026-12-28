@@ -10,12 +10,16 @@
   <header><img src="icons/32.png" alt="" width="28" height="28"><strong>SessionMind</strong><a href="history.html">Meeting history ↗</a></header>
   <main class="preferences">
     <h1>AI settings</h1>
-    <p>Saving checks your keys and selected speech and report models. Retries use the original provider.</p>
+    <p>SessionMind is free. External API providers may charge for usage. Choose local Ollama to work without a paid API.</p>
     <form id="config">
       <div class="choices">
       <label>Provider<select id="provider">
         <option value="groq">Groq · Bring your own key</option>
         <option value="ollama">Ollama · On this device</option>
+        <option value="openrouter">OpenRouter · Free router available</option>
+        <option value="gemini">Google Gemini</option>
+        <option value="openai">OpenAI</option>
+        <option value="custom">Custom · OpenAI-compatible API</option>
       </select></label>
       <label>Spoken language<select id="language">
         <option value="en">English</option><option value="hi">Hindi</option><option value="mr">Marathi</option>
@@ -36,12 +40,15 @@
       <p role="status" id="feedback"></p>
       </div>
       <section id="groq">
-        <h2>Groq</h2>
-        <p>Groq receives audio, meeting text and project context. Sharing screenshots is optional. <a href="https://github.com/pranavsomawar17/SessionMind/blob/main/PRIVACY.md" target="_blank" rel="noreferrer">Privacy policy ↗</a></p>
-        <div class="key-heading"><strong>Groq API keys</strong><a href="https://console.groq.com/keys" target="_blank" rel="noreferrer">Get a key ↗</a></div>
+        <h2 id="cloudName">Groq</h2>
+        <label id="baseField" hidden>API base URL<input id="base" type="url" placeholder="https://provider.example/v1" autocomplete="off"></label>
+        <p id="compatibility" hidden>Use a trusted HTTPS API that accepts Bearer keys and OpenAI-style chat completions. Changing the URL clears entered keys. Saving asks Chrome for access to this host. Keys and models are checked on first use.</p>
+        <p><span id="sharing"></span> Sharing screenshots is optional. <a href="https://github.com/pranavsomawar17/SessionMind/blob/main/PRIVACY.md" target="_blank" rel="noreferrer">Privacy policy ↗</a></p>
+        <div class="key-heading"><strong>API keys</strong><a id="getKey" href="https://console.groq.com/keys" target="_blank" rel="noreferrer">Get a key ↗</a></div>
         <div id="keys"></div>
         <button type="button" id="addKey">+ Add backup key</button>
-        <p>Encrypted in this profile. Backups receive the same data if Groq rejects a key, limits requests or reports a service error.</p>
+        <p>Encrypted in this profile. Backups receive the same data if the provider rejects a key, limits requests or reports a service error.</p>
+        <div id="groqModels">
         <div class="models">
           <label>Report model<input id="groqModel" list="reports" required></label>
           <label>Speech model<input id="speechModel" list="speech" required></label>
@@ -53,6 +60,14 @@
         <p>Enable OCR before recording to read slide text. Leave blank to disable.</p>
         <button id="preset" type="button">Use free-plan models</button>
         <p>Groq sets <a href="https://console.groq.com/docs/rate-limits" target="_blank" rel="noreferrer">limits per organization</a>. Paid accounts may incur charges.</p>
+        </div>
+        <div id="otherModels" hidden>
+          <label>Report model ID<input id="reportModel" placeholder="Model ID from your provider"></label>
+          <label>Speech model ID · optional<input id="remoteSpeech" placeholder="Whisper Base in Chrome"></label>
+          <p>Leave blank for local transcription. Enter an ID only for providers supporting /audio/transcriptions with WebM.</p>
+          <label>OCR model ID · optional<input id="remoteVision" placeholder="Off"></label>
+          <p>Enter a vision model for optional screenshot analysis. Enable it separately for each meeting.</p>
+        </div>
       </section>
       <section id="ollama" hidden>
         <h2>Local setup</h2>

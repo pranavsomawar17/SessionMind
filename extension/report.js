@@ -1,3 +1,4 @@
+import {profile} from './providers.js'
 import {chat} from './api.js'
 
 const string = {type: 'string'}
@@ -70,8 +71,8 @@ export function parseReport(raw, meeting) {
 }
 
 export function priorReports(meeting, history) {
-  // Never send local-only content to Groq when switching providers in a project.
-  return history.filter(m => m.projectId === meeting.projectId && m.provider === meeting.provider &&
+  // Keep context inside the original provider, including the full custom API base path.
+  return history.filter(m => m.projectId === meeting.projectId && m.provider === meeting.provider && m.endpoint === meeting.endpoint &&
     m.startedAt < meeting.startedAt && m.report).slice(0, 3).map(m => ({
     title: m.title, date: new Date(m.startedAt).toISOString().slice(0, 10),
     summary: m.report.summary.slice(0, 300), tasks: m.report.tasks.slice(0, 4).map(({owner, task, deadline}) => ({owner, task, deadline})), questions: m.report.questions.slice(0, 4)
@@ -139,7 +140,7 @@ export async function makeReport(config, meeting, history, run = chat) {
     checkTopic(current, [result.summary, ...result.decisions, ...result.questions, ...result.tasks.map(t => t.task)].join(' '))
     return result
   })
-  report.model = config.provider === 'ollama' ? config.ollamaModel : config.groqModel
+  report.model = config.provider ? profile(config).model : undefined
   report.hasPrior = prior.length > 0
   if (!prior.length) report.changes = []
   return report

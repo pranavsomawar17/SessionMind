@@ -25,7 +25,7 @@ async function transact(stores, mode, work) {
 }
 
 export const defaults = {
-  provider: 'groq', keys: [], groqModel: 'openai/gpt-oss-120b',
+  provider: 'groq', profiles: {}, keys: [], groqModel: 'openai/gpt-oss-120b',
   snapshotSeconds: 30, groqVision: 'qwen/qwen3.8-27b', localVision: '',
   speechModel: 'whisper-large-v3-turbo', ollamaModel: '', language: 'en'
 }

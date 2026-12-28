@@ -1,3 +1,4 @@
+import {profile, settingsForMeeting} from './providers.js'
 import {fingerprint, isDuplicate} from './snapshots.js'
 import {setupIssue, transcribe, readSlide, visionModel} from './api.js'
 import {makeReport} from './report.js'
@@ -48,7 +49,7 @@ async function processChunk(chunk) {
 }
 
 function pump() {
-  const maxParallel = config.provider === 'ollama' ? 1 : 2
+  const maxParallel = profile(config).speech ? 2 : 1
   while (pending.size < maxParallel && queue.length) {
     const job = processChunk(queue.shift()).finally(() => {
       pending.delete(job)
@@ -150,6 +151,10 @@ async function start(options) {
   if (!options.consent) throw new Error('Confirm recording permission before starting.')
   config = await settings()
   if (options.provider !== config.provider || setupIssue(config)) throw new Error('Reopen the popup to check AI settings.')
+  const {base, speech} = profile(config)
+  if ((config.provider === 'custom' && options.endpoint !== base) || options.localSpeech !== !speech) {
+    throw new Error('Provider settings changed. Reopen the popup to check where your data goes.')
+  }
   const mandatory = {chromeMediaSource: 'tab', chromeMediaSourceId: options.streamId}
   const tab = await navigator.mediaDevices.getUserMedia({
     audio: {mandatory},
@@ -167,7 +172,8 @@ async function start(options) {
   const projectId = options.projectId || crypto.randomUUID()
   record = {
     id: crypto.randomUUID(), projectId, projectName: options.projectName || 'My Project',
-    speechModel: config.provider === 'groq' ? config.speechModel : 'Whisper Base',
+    endpoint: options.endpoint, localSpeech: !speech,
+    speechModel: speech || 'Whisper Base',
     ocrModel: options.slides ? visionModel(config) : '',
     title: options.title, startedAt: Date.now(), lines: [], slides: [], provider: config.provider
   }
@@ -199,7 +205,7 @@ async function generate() {
   try {
     record ??= await meeting(session.id)
     if (!record) throw new Error('The meeting was deleted from history.')
-    config ??= {...await settings(), provider: record.provider}
+    config ??= settingsForMeeting(await settings(), record)
     const issue = setupIssue(config)
     if (issue) throw new Error(issue)
     record.endedAt = session.endedAt
@@ -256,7 +262,7 @@ async function handle(message) {
     finish()
   } else if (session?.phase === 'blocked') {
     if (message.type === 'retry') {
-      config = {...await settings(), provider: record.provider}
+      config = settingsForMeeting(await settings(), record)
       publish({phase: 'draining', error: '', unsent: 0})
       queue.push(...failed.splice(0))
       drain()

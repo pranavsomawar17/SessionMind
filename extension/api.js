@@ -1,19 +1,22 @@
-const groq = 'https://api.groq.com/openai/v1'
-const ollama = 'http://127.0.0.1:11434/api'
+import {profile, providerLabel} from './providers.js'
 
-export function groqKeys(config) {
-  return [...new Set((config.keys ?? [config.key]).map(k => k?.trim()).filter(Boolean))]
+export function uniqueKeys(values) {
+  return [...new Set(values.map(k => k?.trim()).filter(Boolean))]
 }
 
-export const visionModel = config => config.provider === 'ollama' ? config.localVision : config.groqVision
+export const visionModel = config => profile(config).vision
 
 export function setupIssue(config) {
-  if (config.provider === 'ollama') {
-    return config.ollamaModel ? '' : 'Choose an installed Ollama model in AI settings.'
+  try {
+    const {model, keys, speech} = profile(config)
+    if (config.provider === 'ollama') return model ? '' : 'Choose an installed Ollama model in AI settings.'
+    if (!uniqueKeys(keys).length) return 'Add a key for ' + providerLabel(config) + ' in AI settings or use Ollama.'
+    if (!model) return 'Choose a report model in AI settings.'
+    if (config.provider === 'groq' && !speech) return 'Choose a Groq speech model in AI settings.'
+    return ''
+  } catch (error) {
+    return error.message
   }
-  if (!groqKeys(config).length) return 'Open AI settings to use your Groq key or local Ollama.'
-  if (!config.groqModel || !config.speechModel) return 'Set both Groq models in AI settings.'
-  return ''
 }
 
 // Keep rate limits per credential and model. A transcription limit need not
@@ -23,15 +26,17 @@ const wait = ms => new Promise(resolve => setTimeout(resolve, ms))
 
 async function request(config, path, body, timeout = 15000, retry = true) {
   const local = config.provider === 'ollama'
-  const keys = local ? [null] : groqKeys(config)
-  if (!keys.length) throw new Error('Add a Groq key in AI settings.')
+  const target = profile(config)
+  const name = providerLabel(config)
+  const keys = local ? [null] : uniqueKeys(target.keys)
+  if (!keys.length) throw new Error('Add a key for ' + name + ' in AI settings.')
   const model = body instanceof FormData ? body.get('model') : body?.model || path
   const json = body && !(body instanceof FormData)
   const payload = json ? JSON.stringify(body) : body
   let earliest = Infinity
   let problem
   for (const key of keys) {
-    const slot = model + ':' + key
+    const slot = JSON.stringify([target.base, model, key])
     const until = cooldowns.get(slot)
     if (!local && until > Date.now()) {
       earliest = Math.min(earliest, until)
@@ -42,20 +47,20 @@ async function request(config, path, body, timeout = 15000, retry = true) {
     if (json) headers['Content-Type'] = 'application/json'
     let response
     try {
-      response = await fetch((local ? ollama : groq) + path, {
+      response = await fetch(target.base + path, {
         method: body ? 'POST' : 'GET', headers, body: payload, redirect: 'error', credentials: 'omit',
         cache: 'no-store', signal: AbortSignal.timeout(timeout)
       })
     } catch {
       throw new Error(local ? 'Cannot reach Ollama. Check that it is running on port 11434 and allows this extension.'
-        : 'Cannot reach Groq. Check your connection and retry.')
+        : 'Cannot reach ' + name + '. Check the URL, site permission and connection.')
     }
     if (response.ok) {
       try { return await response.json() } catch { throw new Error('Invalid provider response. Retry later.') }
     }
     if (local && response.status === 403) throw new Error('Ollama denied access. Allow the extension origin shown in AI settings, then restart Ollama.')
     if (!local && [401, 403].includes(response.status)) {
-      problem = 'Groq rejected the credentials. Check your keys in AI settings.'
+      problem = name + ' rejected the credentials. Check your keys in AI settings.'
       continue
     }
     if (!local && response.status === 429) {
@@ -66,10 +71,10 @@ async function request(config, path, body, timeout = 15000, retry = true) {
       continue
     }
     if (!local && response.status >= 500) {
-      problem = 'Groq is temporarily unavailable. Retry later.'
+      problem = name + ' is temporarily unavailable. Retry later.'
       continue
     }
-    throw new Error((local ? 'Ollama' : 'Groq') + ' returned ' + response.status + '. Check the model names in AI settings.')
+    throw new Error(name + ' returned ' + response.status + '. Check the model names in AI settings.')
   }
   if (Number.isFinite(earliest)) {
     const delay = Math.max(0, earliest - Date.now())
@@ -77,7 +82,7 @@ async function request(config, path, body, timeout = 15000, retry = true) {
       await wait(delay + 100)
       return request(config, path, body, timeout, false)
     }
-    throw new Error('Groq rate limit reached. Retry in ' + Math.ceil(delay / 1000) + ' seconds or check your organization’s limits.')
+    throw new Error(name + ' rate limit reached. Retry in ' + Math.ceil(delay / 1000) + ' seconds or check your organization’s limits.')
   }
   throw new Error(problem)
 }
@@ -95,8 +100,8 @@ export async function verify(config) {
     if (!models.includes(config.ollamaModel)) throw new Error('Choose an installed local model from the list.')
     // A successful GET alone does not establish permission to POST from Chrome.
     await request(config, '/show', {model: config.ollamaModel})
-  } else {
-    for (const [index, key] of groqKeys(config).entries()) {
+  } else if (config.provider === 'groq') {
+    for (const [index, key] of uniqueKeys(config.keys ?? [config.key]).entries()) {
       try {
         const {data} = await request({provider: 'groq', keys: [key]}, '/models')
         for (const name of [config.groqModel, config.speechModel]) {
@@ -117,6 +122,12 @@ export async function chat(config, system, input, schema = 'json') {
       options: {num_ctx: 8192, temperature: 0.1, num_predict: 1800, ...(config.cpu ? {num_gpu: 0} : {})}
     }, 600000)
     return result.message?.content
+  }
+  if (config.provider !== 'groq') {
+    // Compatible APIs do not universally support strict schemas or a models
+    // listing. The system prompt already specifies the expected JSON shape.
+    const result = await request(config, '/chat/completions', {model: profile(config).model, messages}, 180000)
+    return result.choices?.[0]?.message?.content
   }
   const strict = ['openai/gpt-oss-120b', 'openai/gpt-oss-20b'].includes(config.groqModel) && typeof schema === 'object'
   const result = await request(config, '/chat/completions', {
@@ -143,7 +154,7 @@ export async function readSlide(config, image) {
   const result = local ? await request(config, '/generate', {
     model, prompt, images: [url.split(',')[1]], stream: false, options: {num_predict: 350}
   }, 90000) : await request(config, '/chat/completions', {
-    model, max_completion_tokens: 350, ...(model.startsWith('qwen/') ? {reasoning_effort: 'none'} : {}),
+    model, ...(config.provider === 'groq' ? {max_completion_tokens: 350, ...(model.startsWith('qwen/') ? {reasoning_effort: 'none'} : {})} : {}),
     messages: [{role: 'user', content: [
       {type: 'text', text: prompt},
       {type: 'image_url', image_url: {url}}
@@ -182,14 +193,15 @@ export async function transcribe(config, blob) {
   if (audio.duration < 0.25) return []
   const samples = audio.getChannelData(0)
   if (!samples.some(value => Math.abs(value) > 0.006)) return []
-  if (config.provider === 'ollama') return recognize(samples, config.language)
+  const {speech} = profile(config)
+  if (!speech) return recognize(samples, config.language)
   const body = new FormData()
-  body.append('model', config.speechModel)
+  body.append('model', speech)
   body.append('file', blob, 'meeting.webm')
-  body.append('response_format', 'verbose_json')
+  body.append('response_format', config.provider === 'groq' ? 'verbose_json' : 'json')
   if (config.language) body.append('language', config.language)
   const data = await request(config, '/audio/transcriptions', body, 120000)
   if (Array.isArray(data.segments)) return data.segments.filter(s => !(s.no_speech_prob > 0.7))
-  if (typeof data.text !== 'string') throw new Error('Invalid transcription response from Groq.')
+  if (typeof data.text !== 'string') throw new Error('Invalid transcription response from ' + providerLabel(config) + '.')
   return [data]
 }

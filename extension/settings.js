@@ -1,5 +1,7 @@
 import {settings, saveSettings, defaults} from './store.js'
-import {verify, ollamaModels, groqKeys} from './api.js'
+import {verify, ollamaModels, uniqueKeys} from './api.js'
+
+import {providers, normalizeBase} from './providers.js'
 
 const $ = id => document.getElementById(id)
 const config = await settings()
@@ -11,7 +13,7 @@ function addKey(value = '') {
   const input = document.createElement('input')
   input.type = 'password'
   input.autocomplete = 'off'
-  input.placeholder = 'gsk_…'
+  input.placeholder = $('provider').value === 'groq' ? 'gsk_…' : 'API key'
   input.value = value
   const remove = document.createElement('button')
   remove.type = 'button'
@@ -29,12 +31,15 @@ function addKey(value = '') {
 
 function labelKeys() {
   Array.from($('keys').children).forEach((row, i) => {
-    row.firstChild.setAttribute('aria-label', 'Groq key ' + (i + 1))
+    row.firstChild.setAttribute('aria-label', 'API key ' + (i + 1))
     row.lastChild.setAttribute('aria-label', 'Remove key ' + (i + 1))
   })
 }
 
-for (const key of config.keys.length ? config.keys : ['']) addKey(key)
+function showKeys(keys) {
+  $('keys').replaceChildren()
+  for (const key of keys.length ? keys : ['']) addKey(key)
+}
 $('addKey').onclick = () => addKey().focus()
 $('preset').onclick = () => {
   $('groqModel').value = defaults.groqModel
@@ -72,15 +77,44 @@ async function refresh() {
   }
 }
 
+function updateDisclosure() {
+  const provider = $('provider').value
+  const target = providers[provider].base || $('base').value.trim()
+  const upload = provider === 'groq' || $('remoteSpeech').value.trim()
+  $('sharing').textContent = (target || 'Your chosen endpoint') + ' receives ' +
+    (upload ? 'audio, ' : '') + 'meeting text and project context.'
+}
+
 function providerChanged() {
-  const local = $('provider').value === 'ollama'
+  const provider = $('provider').value
+  const local = provider === 'ollama'
+  const groq = provider === 'groq'
+  const other = !local && !groq
   $('groq').hidden = local
   $('ollama').hidden = !local
-  $('groqModel').required = $('speechModel').required = !local
+  $('cloudName').textContent = providers[provider].name
+  $('baseField').hidden = provider !== 'custom'
+  $('base').disabled = provider !== 'custom'
+  $('getKey').hidden = !groq
+  $('compatibility').hidden = $('otherModels').hidden = !other
+  $('groqModels').hidden = !groq
+  $('groqModel').required = $('speechModel').required = groq
+  const selected = config.profiles[provider] || {}
+  $('base').value = selected.base || ''
+  $('reportModel').value = selected.model || providers[provider].model || ''
+  $('remoteSpeech').value = selected.speech || ''
+  $('remoteVision').value = selected.vision || ''
+  showKeys(groq ? config.keys : selected.keys || [])
+  updateDisclosure()
   feedback('')
   if (local) refresh()
 }
 
+$('base').oninput = () => {
+  showKeys([])
+  updateDisclosure()
+}
+$('remoteSpeech').oninput = updateDisclosure
 $('provider').onchange = providerChanged
 $('refresh').onclick = refresh
 providerChanged()
@@ -89,19 +123,38 @@ $('config').onsubmit = async event => {
   event.preventDefault()
   $('save').disabled = true
   try {
-    const next = Object.fromEntries(fields.map(name => [name, $(name).value.trim()]))
-    next.snapshotSeconds = Number(next.snapshotSeconds)
-    if (next.provider !== 'ollama') next.localVision = config.localVision
+    const next = {...config, provider: $('provider').value, language: $('language').value,
+      snapshotSeconds: Number($('snapshotSeconds').value)}
+    const provider = next.provider
     const inputs = Array.from($('keys').querySelectorAll('input'), input => input.value.trim()).filter(Boolean)
-    next.keys = next.provider === 'ollama' ? config.keys : groqKeys({keys: inputs})
-    if (next.provider === 'groq' && next.keys.length !== inputs.length) throw new Error('Remove duplicate keys before saving.')
-    feedback('Checking settings…')
-    next.ollamaModel ||= config.ollamaModel
-    const clearing = next.provider === 'groq' && !next.keys.length
-    if (!clearing) await verify(next)
+    const keys = uniqueKeys(inputs)
+    if (keys.length !== inputs.length) throw new Error('Remove duplicate keys before saving.')
+    const clearing = provider !== 'ollama' && !keys.length
+    if (provider === 'groq') {
+      next.keys = keys
+      for (const field of ['groqModel', 'speechModel', 'groqVision']) next[field] = $(field).value.trim()
+    } else if (provider === 'ollama') {
+      next.ollamaModel = $('ollamaModel').value
+      next.localVision = $('localVision').value
+    } else {
+      const base = providers[provider].base || (clearing ? '' : normalizeBase($('base').value))
+      const model = $('reportModel').value.trim()
+      if (!clearing && !model) throw new Error('Enter a report model ID.')
+      next.profiles = {...config.profiles, [provider]: {base, model, keys,
+        speech: $('remoteSpeech').value.trim(), vision: $('remoteVision').value.trim()}}
+      if (!clearing) {
+        const origin = 'https://' + new URL(base).hostname + '/*'
+        const granted = await chrome.permissions.request({origins: [origin]})
+        if (!granted) throw new Error('Allow the selected provider host to use this API.')
+      }
+    }
+    if (!clearing) {
+      feedback('Checking settings…')
+      await verify(next)
+    }
     await saveSettings(next)
     Object.assign(config, next)
-    feedback(clearing ? 'Keys cleared. Enter a Groq key or choose Ollama before recording.' : 'Saved. Return to your meeting tab and open SessionMind.')
+    feedback(clearing ? 'Keys cleared for this provider.' : 'Saved. Return to your meeting tab and open SessionMind.')
   } catch (error) {
     feedback(error.message, true)
   } finally {
