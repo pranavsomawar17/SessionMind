@@ -1,4 +1,4 @@
-import {profile, providerLabel} from './providers.js'
+import {firefox, profile, providerLabel, providerPermissions} from './providers.js'
 
 export function uniqueKeys(values) {
   return [...new Set(values.map(k => k?.trim()).filter(Boolean))]
@@ -41,6 +41,9 @@ async function request(config, path, body, timeout = 15000, retry = true) {
     if (!local && until > Date.now()) {
       earliest = Math.min(earliest, until)
       continue
+    }
+    if (firefox && !local && !await browser.permissions.contains(providerPermissions(target.base))) {
+      throw new Error('Provider access or data sharing is disabled. Save the provider again in AI settings.')
     }
     const headers = {}
     if (!local) headers.Authorization = 'Bearer ' + key

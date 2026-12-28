@@ -55,3 +55,12 @@ export function settingsForMeeting(saved, meeting) {
   }
   return config
 }
+
+// Firefox lets users revoke consent independently of host access. Ask when
+// saving a cloud provider and check again before each outbound request.
+export const firefox = globalThis.location?.protocol === 'moz-extension:'
+export function providerPermissions(base) {
+  const origins = ['https://' + new URL(base).hostname + '/*']
+  if (!firefox) return {origins}
+  return {origins, data_collection: ['personallyIdentifyingInfo', 'authenticationInfo', 'personalCommunications', 'websiteContent']}
+}

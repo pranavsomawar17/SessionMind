@@ -1,0 +1,15 @@
+header a + a { margin-left: 14px; }
+form { display: grid; grid-template-columns: 1fr 1fr; gap: 36px; align-items: start; }
+form label:first-child { margin-top: 0; }
+.panel { padding: 24px; background: #171c25; border: 1px solid var(--border); border-radius: 16px; }
+.panel button { width: 100%; }
+.panel a, .consent { font-size: 14px; }
+.status { font-size: 15px; }
+.switch { margin-top: 10px; }
+#meeting { max-width: 600px; margin: auto; }
+#models { white-space: pre-line; color: #cee0f0; }
+#message { max-width: 600px; margin: 18px auto; }
+@media (max-width: 700px) {
+  form { grid-template-columns: 1fr; gap: 16px; }
+  header { flex-wrap: wrap; }
+}

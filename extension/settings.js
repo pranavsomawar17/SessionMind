@@ -1,7 +1,7 @@
 import {settings, saveSettings, defaults} from './store.js'
 import {verify, ollamaModels, uniqueKeys} from './api.js'
 
-import {providers, normalizeBase} from './providers.js'
+import {providers, normalizeBase, profile, providerPermissions, firefox} from './providers.js'
 
 const $ = id => document.getElementById(id)
 const config = await settings()
@@ -142,19 +142,19 @@ $('config').onsubmit = async event => {
       if (!clearing && !model) throw new Error('Enter a report model ID.')
       next.profiles = {...config.profiles, [provider]: {base, model, keys,
         speech: $('remoteSpeech').value.trim(), vision: $('remoteVision').value.trim()}}
-      if (!clearing) {
-        const origin = 'https://' + new URL(base).hostname + '/*'
-        const granted = await chrome.permissions.request({origins: [origin]})
-        if (!granted) throw new Error('Allow the selected provider host to use this API.')
-      }
     }
     if (!clearing) {
+      if (provider !== 'ollama' && (firefox || provider !== 'groq')) {
+        const api = globalThis.browser ?? globalThis.chrome
+        const granted = await api.permissions.request(providerPermissions(profile(next).base))
+        if (!granted) throw new Error('Allow access to use this API or select local Ollama.')
+      }
       feedback('Checking settings…')
       await verify(next)
     }
     await saveSettings(next)
     Object.assign(config, next)
-    feedback(clearing ? 'Keys cleared for this provider.' : 'Saved. Return to your meeting tab and open SessionMind.')
+    feedback(clearing ? 'Keys cleared for this provider.' : 'Saved. Return to SessionMind to start recording.')
   } catch (error) {
     feedback(error.message, true)
   } finally {

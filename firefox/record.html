@@ -1,0 +1,66 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <title>Recorder · SessionMind</title>
+  <link rel="stylesheet" href="popup.css">
+  <link rel="stylesheet" href="pages.css">
+  <link rel="stylesheet" href="record.css">
+</head>
+<body>
+  <header>
+    <img src="icons/32.png" alt="" width="28" height="28">
+    <strong>SessionMind</strong>
+    <a href="history.html" target="_blank">Meeting history ↗</a>
+    <a href="settings.html" target="_blank">AI settings ↗</a>
+  </header>
+  <main>
+    <div id="setup" hidden>
+      <h1>Record a meeting</h1>
+      <form>
+        <section>
+          <label>Meeting title<input id="title" required maxlength="160" placeholder="Weekly sync"></label>
+          <label>Project<select id="project"></select></label>
+          <label id="create">New project name<input id="name" maxlength="100"></label>
+          <label>Audio source<select id="audio">
+            <option value="input">Microphone or system audio input</option>
+            <option value="shared">Shared audio, if available</option>
+            <option value="both">Shared audio and microphone</option>
+          </select></label>
+          <p id="hint"></p>
+          <label class="switch"><span id="timing">Screenshots</span><input type="checkbox" id="screens"></label>
+          <label class="switch" id="vision" hidden>Read slide text with OCR<input type="checkbox" id="ocr"></label>
+          <p id="display" hidden>Choose the meeting window in Firefox. Everything visible in the shared area can appear in the report.</p>
+        </section>
+        <section class="panel">
+          <div class="status"><i></i><span id="provider"></span></div>
+          <p id="models"></p>
+          <p id="sharing"></p>
+          <p>Keep this recorder tab open through report generation. Closing it stops capture and discards unprocessed audio.</p>
+          <a href="https://github.com/pranavsomawar17/SessionMind/blob/main/PRIVACY.md" target="_blank" rel="noreferrer">Privacy policy ↗</a>
+          <label class="consent"><input required type="checkbox" id="consent">I have permission to record and agree to this processing.</label>
+          <button class="primary" id="start" disabled>Start recording</button>
+        </section>
+      </form>
+    </div>
+    <section class="panel" id="meeting" hidden>
+      <div class="status"><i></i><span id="phase"></span><time id="timer"></time></div>
+      <h1 id="subject"></h1>
+      <p id="stats"></p>
+      <div class="excerpt" id="excerpt"></div>
+      <p id="keep">Keep this tab open until your report is ready.</p>
+      <button id="snapshot" hidden>Take screenshot now</button>
+      <button id="stop" class="stop" hidden>Stop &amp; generate report</button>
+      <button id="retry" hidden>Retry transcription</button>
+      <button id="partial" hidden>Finish without failed audio</button>
+      <div id="links" hidden>
+        <a id="view" class="primary button" target="_blank">Open report</a>
+        <a id="word" class="button" target="_blank">Download Word</a>
+      </div>
+      <button id="reset" hidden>New meeting</button>
+    </section>
+    <p id="message" role="alert">Loading settings…</p>
+  </main>
+  <script type="module" src="record.js"></script>
+</body>
+</html>

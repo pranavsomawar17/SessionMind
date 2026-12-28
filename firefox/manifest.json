@@ -1,0 +1,27 @@
+{
+  "manifest_version": 3,
+  "name": "SessionMind",
+  "version": "2.2.1",
+  "description": "Record meeting audio, capture slides and generate transcripts, tasks and Word reports with local Ollama or your own API keys.",
+  "browser_specific_settings": {
+    "gecko": {
+      "id": "sessionmind@pranavsomawar17.github.io",
+      "strict_min_version": "142.0",
+      "data_collection_permissions": {
+        "required": ["none"],
+        "optional": ["personallyIdentifyingInfo", "authenticationInfo", "personalCommunications", "websiteContent"]
+      }
+    }
+  },
+  "permissions": ["storage"],
+  "host_permissions": ["http://127.0.0.1/*"],
+  "optional_host_permissions": ["https://*/*"],
+  "icons": {"16": "icons/16.png", "32": "icons/32.png", "48": "icons/48.png", "128": "icons/128.png"},
+  "action": {"default_title": "Open SessionMind recorder"},
+  "background": {"scripts": ["launch.js"]},
+  "options_ui": {"page": "settings.html", "open_in_tab": true},
+  "content_security_policy": {
+    "extension_pages": "script-src 'self' 'wasm-unsafe-eval'; object-src 'none'; worker-src 'self'; connect-src 'self' https: http://127.0.0.1:11434"
+  },
+  "homepage_url": "https://github.com/pranavsomawar17/SessionMind"
+}

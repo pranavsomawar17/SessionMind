@@ -115,7 +115,7 @@ async function generate(config, run, system, input, format, validate) {
 
 export async function makeReport(config, meeting, history, run = chat) {
   const slides = meeting.slides || []
-  if (!meeting.lines.length && !slides.length) throw new Error('No speech detected. Check the tab audio or enable your microphone for a new meeting.')
+  if (!meeting.lines.length && !slides.length) throw new Error('No speech detected. Check the audio source before starting a new meeting.')
   config = {...config}
   let current = meeting.lines.concat(slides.map(s => ({...s, speaker: 'Slide text'})))
     .sort((a, b) => a.timestamp - b.timestamp).map(line => line.speaker + ': ' + line.text).join('\n')

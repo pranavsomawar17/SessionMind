@@ -1,0 +1,26 @@
+# SessionMind for Firefox
+
+Submit through the [Mozilla Add-ons Developer Hub](https://addons.mozilla.org/en-US/developers/) for public distribution on desktop Firefox. Use the free listing with no paid SessionMind features.
+
+## Listing
+
+**SessionMind** · Productivity
+
+Record meetings and turn them into notes, action items, mind maps and Word reports using local AI or your own API keys.
+
+Open SessionMind from your toolbar and choose a microphone or system audio input. If Firefox offers shared sound, you can use that instead. Shared windows may provide video only. With headphones, select an input that includes the remote voices. Keep the recorder tab open until your report is ready.
+
+- Follow the transcript and review decisions, owners, deadlines and unanswered questions.
+- Compare up to three recent reports in the same project and provider.
+- Capture slides manually or on a timer, skip repeated screenshots and optionally extract text with a vision model.
+- Download a Word report, print to PDF or delete meetings from local history.
+
+SessionMind is free. Local transcription uses bundled Whisper and works with a locally installed Ollama model for reports. No SessionMind account or backend is required. Alternatively, use your own keys for Groq, OpenAI, Gemini, OpenRouter or a compatible HTTPS API. External services may have limits and fees. Cloud providers receive meeting text. Groq and any selected remote speech service receive audio. Enabling OCR sends full screenshots to your chosen provider. Get permission before recording and verify important details against the original discussion.
+
+[Homepage](https://github.com/pranavsomawar17/SessionMind) · [Support](https://github.com/pranavsomawar17/SessionMind/issues) · [Privacy](https://github.com/pranavsomawar17/SessionMind/blob/main/PRIVACY.md)
+
+## Files and reviewer notes
+
+Run `python3 scripts/extension/firefox.py` at the repository root. Upload `SessionMind-Firefox.zip` as the add-on and `SessionMind-Firefox-source.zip` as matching source. [Build instructions](../firefox/BUILD.md) are included in the source. The runtime contains local ONNX model weights and libraries for offline transcription. All executable code is packaged. The add-on uses optional HTTPS host access because users may select a custom provider domain.
+
+Open AI settings and choose Ollama with a local chat model installed at 127.0.0.1:11434. If necessary, use the exact extension origin displayed under Connect Ollama to Firefox in OLLAMA_ORIGINS and restart Ollama. Save settings and return to the recorder. Choose the microphone and speak a few sentences with a task and a question. Stop and open the report. Try Word download, history and deletion. To check optional screenshots use manual timing, share a static presentation window and take two frames. Only one should appear. No test credentials are required for local mode.

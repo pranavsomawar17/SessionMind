@@ -1,7 +1,7 @@
 {
   "manifest_version": 3,
   "name": "SessionMind",
-  "version": "2.2.0",
+  "version": "2.2.1",
   "minimum_chrome_version": "116",
   "description": "Turn meeting tab audio into transcripts, summaries, tasks and mind maps using your own API keys or local Ollama.",
   "permissions": [

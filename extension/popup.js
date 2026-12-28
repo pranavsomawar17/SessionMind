@@ -114,7 +114,7 @@ function render(session) {
   const counts = [session.lines + (session.lines === 1 ? ' transcript line' : ' transcript lines')]
   if (session.screenshots) counts.push(session.images + (session.images === 1 ? ' snapshot' : ' snapshots'))
   $('stats').textContent = counts.join(' · ')
-  $('connection').textContent = (session.provider === 'ollama' ? 'Local · ' : 'Groq · ') + (session.microphone ? 'Tab + mic' : 'Tab audio')
+  $('connection').textContent = (session.provider === 'ollama' ? 'Local · ' : providerLabel(session) + ' · ') + (session.microphone ? 'Tab + mic' : 'Tab audio')
   const live = session.phase === 'recording'
   const blocked = session.phase === 'blocked'
   const ready = session.phase === 'ready'

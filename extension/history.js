@@ -4,6 +4,7 @@ import {makeReport, elapsed} from './report.js'
 import {setupIssue} from './api.js'
 import {wordDocument} from './word.js'
 
+const api = globalThis.browser ?? globalThis.chrome
 const main = document.querySelector('main')
 const params = new URL(location.href).searchParams
 const id = params.get('id')
@@ -24,7 +25,7 @@ async function list() {
   const rows = await meetings()
   main.replaceChildren()
   add(main, 'h1', 'Meeting history')
-  add(main, 'p', rows.length ? 'Saved in this Chrome profile.' : 'Start recording on a meeting tab to see the transcript and report here.')
+  add(main, 'p', rows.length ? 'Saved in this browser profile.' : 'Start a recording to see the transcript and report here.')
   for (const row of rows) {
     const article = add(main, 'article')
     add(article, 'a', row.title).href = '?id=' + row.id
@@ -103,7 +104,7 @@ async function show() {
     finally { word.disabled = false }
   }
   add(actions, 'button', 'Print / PDF').onclick = () => window.print()
-  const {session} = await chrome.storage.session.get('session')
+  const {session} = await api.storage.session.get('session')
   const active = session?.id === id && !['ready', 'failed'].includes(session.phase)
   if (!active) {
     if (!row.report && (row.lines.length || row.slides?.length)) {
@@ -130,7 +131,7 @@ async function show() {
     remove.onclick = async () => {
       if (!confirm('Delete this meeting, transcript, snapshots and report permanently?')) return
       await removeMeeting(id)
-      if (session?.id === id) await chrome.runtime.sendMessage({target: 'worker', type: 'deleted', id})
+      if (session?.id === id) await api.runtime.sendMessage({target: 'worker', type: 'deleted', id})
       location.href = 'history.html'
     }
   }

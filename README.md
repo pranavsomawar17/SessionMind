@@ -23,6 +23,7 @@ in the cloud with your own keys or locally (<strong>Ollama + Whisper</strong>).
 <p>
 <a href="#quickstart">Get started</a> ·
 <a href="#chrome-extension">Chrome extension</a> ·
+<a href="#firefox-extension">Firefox add-on</a> ·
 <a href="#demo">Demo</a> ·
 <a href="examples/demo_report.md">Sample report</a> ·
 <a href="#configuration">Configuration</a>
@@ -115,6 +116,16 @@ The synthetic example shows the Word layout, including native action and questio
 **Data and recovery.** Settings, keys, transcripts, screenshots and reports are encrypted in the extension’s IndexedDB using a key stored in the same profile. They are separate from web app data. Remove keys and save for each provider separately. Removing the extension deletes its history. Project context uses up to three prior reports from the same project and provider. Custom API context also requires the same base URL. Retries require the original provider, custom URL and transcription mode. Audio is processed in memory. If transcription fails, correct the problem and retry before closing Chrome. Saved transcripts remain available in history if report generation fails.
 
 **Development.** Run `node tests/extension.test.mjs` with Node 22. To verify the packaged assets, run `cd scripts/extension && sha256sum -c assets.sha256`. To rebuild them from that directory, run `npm ci --ignore-scripts` and `bash vendor.sh`. See [bundled dependencies](extension/NOTICE.md) for sources and licenses. To test and package a committed build, run `bash scripts/extension/package.sh`.
+
+## Firefox extension
+
+The desktop Firefox add-on runs independently of the SessionMind server. Firefox 142 or newer is required. [Build and submission details](store/FIREFOX.md) · [Privacy policy](PRIVACY.md)
+
+1. Click the SessionMind toolbar button to open the recorder. Open **AI settings** and choose local Ollama or one of the API providers listed above. Firefox asks for permission to share meeting data with cloud providers. You can use local Whisper and a locally installed Ollama model without cloud permissions.
+2. Pick a project, title and audio source. Firefox uses a microphone or system input by default. For remote participants with headphones, choose a loopback or mixed input that includes their audio. **Shared audio** depends on Firefox and your operating system. SessionMind stops setup if sharing returns video alone.
+3. Choose optional screenshots and OCR. Select the meeting window carefully because the entire shared area can appear in the report. Confirm consent and click **Start recording**. Keep the recorder tab open until **Stop & generate report** finishes. Use the toolbar button to return to that tab.
+
+For temporary development testing, build with `python3 scripts/extension/firefox.py` and select `SessionMind-Firefox.zip` under **Load Temporary Add-on** at `about:debugging#/runtime/this-firefox`. This unsigned build is for testing only.
 
 ## Using SessionMind
 
