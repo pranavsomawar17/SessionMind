@@ -1,13 +1,13 @@
 # SessionMind browser extension privacy policy
 
-This policy covers the standalone Chrome and Firefox extensions, version 2.2. SessionMind captures meetings you choose and creates transcripts, screenshots and reports. The developer does not operate a SessionMind server for this extension or receive your recordings, API keys or meeting history.
+This policy covers the standalone Chrome, Microsoft Edge and Firefox extensions, version 2.2. SessionMind captures meetings you choose and creates transcripts, screenshots and reports. The developer does not operate a SessionMind server for this extension or receive your recordings, API keys or meeting history.
 
 ## What the extension handles
 
-- In Chrome, opening the popup reads the active tab’s address to check eligibility and uses its title as an editable meeting title. The extension does not scan browsing history.
-- Both versions require confirmation and a click on **Start recording**. Chrome captures the selected tab’s audio. Optional microphone capture can include your own voice even while muted on the meeting website. The optional speaker label identifies that microphone track.
+- In Chrome and Microsoft Edge, opening the popup reads the active tab’s address to check eligibility and uses its title as an editable meeting title. The extension does not scan browsing history.
+- All versions require confirmation and a click on **Start recording**. Chrome and Microsoft Edge capture the selected tab’s audio. Optional microphone capture can include your own voice even while muted on the meeting website. The optional speaker label identifies that microphone track.
 - In Firefox, a dedicated recorder tab uses your chosen microphone or system input and can request shared audio through the screen picker. The microphone can pick up your voice even if the meeting is muted. Screen or window sharing is required for shared audio. Without screenshots enabled, the extension does not save or send video frames. The toolbar button returns to the recorder tab by its ID.
-- Optional screenshots capture the entire visible tab in Chrome or the selected sharing area in Firefox, which may include faces, names, messages and shared material. Timed mode starts at the first available frame. Manual mode waits for your click. Duplicate detection compares small previews locally and can use extracted text when OCR is enabled.
+- Optional screenshots capture the entire visible tab in Chrome and Microsoft Edge or the selected sharing area in Firefox, which may include faces, names, messages and shared material. Timed mode starts at the first available frame. Manual mode waits for your click. Duplicate detection compares small previews locally and can use extracted text when OCR is enabled.
 - The extension handles your project and meeting names, spoken language, model choices, credentials, transcript, extracted text, meeting times, decisions, questions, tasks and generated reports. Meeting content can include sensitive information. Obtain permission from all participants before recording or sharing it.
 
 ## Where data goes
@@ -26,9 +26,9 @@ SessionMind does not sell data, use it for advertising, send analytics, or use m
 
 ## Storage and deletion
 
-The extension keeps audio segments in memory during transcription, including failed segments pending retry. Click Stop to finish processing. In Chrome, closing the captured meeting tab also stops recording and starts processing. Closing the Firefox recorder tab or the browser discards any unprocessed audio.
+The extension keeps audio segments in memory during transcription, including failed segments pending retry. Click Stop to finish processing. In Chrome and Microsoft Edge, closing the captured meeting tab also stops recording and starts processing. Closing the Firefox recorder tab or the browser discards any unprocessed audio.
 
-Settings, keys, meeting content and screenshots are stored in the extension’s local IndexedDB using AES-GCM encryption with a non-exportable key in the same browser profile. This does not protect against someone controlling that profile. Record identifiers and screenshot timestamps remain in database indexes. Chrome local storage remembers the last project identifier. In Firefox, session storage remembers the recorder tab identifier. In both browsers, session storage holds recording status, the title, a transcript excerpt and report preview until reset or browser shutdown. The extension does not sync its database across devices.
+Settings, keys, meeting content and screenshots are stored in the extension’s local IndexedDB using AES-GCM encryption with a non-exportable key in the same browser profile. This does not protect against someone controlling that profile. Record identifiers and screenshot timestamps remain in database indexes. Chrome and Microsoft Edge local storage remembers the last project identifier. In Firefox, session storage remembers the recorder tab identifier. In all three browsers, session storage holds recording status, the title, a transcript excerpt and report preview until reset or browser shutdown. The extension does not sync its database across devices.
 
 Select each provider in **AI settings**, remove its keys and save. You can also revoke optional host access in your browser’s extension settings. Stop any active recording first, as it can retain settings in memory. Use **Meeting history → Delete meeting** to delete that meeting and its screenshots. Later reports that reference an earlier meeting are independent copies. Uninstalling removes the extension’s local data. Downloaded Word documents, printed copies and files exported as PDFs are outside the extension and must be deleted separately. Local deletion does not remove data already processed by an external provider.
 

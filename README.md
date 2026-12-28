@@ -117,6 +117,10 @@ The synthetic example shows the Word layout, including native action and questio
 
 **Development.** Run `node tests/extension.test.mjs` with Node 22. To verify the packaged assets, run `cd scripts/extension && sha256sum -c assets.sha256`. To rebuild them from that directory, run `npm ci --ignore-scripts` and `bash vendor.sh`. See [bundled dependencies](extension/NOTICE.md) for sources and licenses. To test and package a committed build, run `bash scripts/extension/package.sh`.
 
+## Microsoft Edge extension
+
+The desktop Edge build shares Chrome’s tab recorder, local Whisper, AI providers and report history features. Your keys and meetings stay in the browser profile where you saved them. To build from a clean checkout, run `bash scripts/extension/package.sh` and then `python3 scripts/extension/edge.py`. The second step creates `SessionMind-Edge.zip` using the verified Chromium package. For development, extract it and load that folder from `edge://extensions` with Developer mode enabled.
+
 ## Firefox extension
 
 The desktop Firefox add-on runs independently of the SessionMind server. Firefox 142 or newer is required. [Build and submission details](store/FIREFOX.md) · [Privacy policy](PRIVACY.md)
