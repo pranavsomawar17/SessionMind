@@ -1,0 +1,28 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <title>Meeting · SessionMind</title>
+  <link rel="stylesheet" href="popup.css">
+</head>
+<body>
+  <header><img src="icons/32.png" width="28" height="28" alt=""><strong>SessionMind</strong>
+    <a href="settings.html" class="quiet" id="settings">AI settings</a></header>
+  <main>
+    <section id="meeting" hidden>
+      <div class="status"><i></i><span id="phase"></span><time id="timer"></time></div>
+      <h1 id="title"></h1>
+      <p id="stats"></p>
+      <div id="excerpt" class="excerpt"></div>
+      <button hidden id="snapshot">Take screenshot · Alt+Shift+S</button>
+      <button hidden id="stop" class="stop">End meeting &amp; generate report</button>
+      <button hidden id="retry">Retry transcription</button>
+      <a hidden id="view" target="_blank" class="button primary">Review meeting</a>
+    </section>
+    <p id="message" role="alert" hidden></p>
+    <button id="open">Go to recorder</button>
+  </main>
+  <footer><a target="_blank" href="history.html">Meeting history ↗</a><span>Keep the recorder tab open</span></footer>
+  <script type="module" src="live.js"></script>
+</body>
+</html>

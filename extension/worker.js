@@ -119,3 +119,11 @@ chrome.runtime.onMessage.addListener((message, sender, respond) => {
   pending.then(() => respond({ok: true}), error => respond({error: error.message}))
   return true
 })
+
+chrome.commands.onCommand.addListener(async type => {
+  if (type !== 'snapshot') return
+  const {session} = await chrome.storage.session.get('session')
+  if (session?.phase === 'recording' && session.screenshots) {
+    await command({type}).catch(() => {})
+  }
+})

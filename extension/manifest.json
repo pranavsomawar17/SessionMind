@@ -22,6 +22,12 @@
     "48": "icons/48.png",
     "128": "icons/128.png"
   },
+  "commands": {
+    "snapshot": {
+      "suggested_key": {"default": "Alt+Shift+S"},
+      "description": "Take a meeting screenshot"
+    }
+  },
   "action": {
     "default_title": "SessionMind",
     "default_popup": "popup.html"

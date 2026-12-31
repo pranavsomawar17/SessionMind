@@ -25,6 +25,7 @@ export async function capture(options, streams, resources) {
 
 export async function notify(session) {
   await browser.storage.session.set({session})
+  await browser.action.setPopup({popup: 'live.html'})
   const text = session.phase === 'recording' ? 'REC' : ['draining','generating'].includes(session.phase) ? '…' : ''
   await browser.action.setBadgeText({text})
 }

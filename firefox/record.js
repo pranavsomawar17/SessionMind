@@ -148,6 +148,7 @@ $('target').onchange = $('screens').onchange = $('ocr').onchange = describe
 async function initialize(lock) {
   if (!lock) return message('A recorder is already open. Use the SessionMind toolbar button to return to it.')
   const tab = await browser.tabs.getCurrent()
+  await browser.action.setPopup({popup: ''})
   await browser.storage.session.remove('session')
   await browser.storage.session.set({recorderTab: tab.id})
   await browser.action.setBadgeText({text: ''})
@@ -163,6 +164,11 @@ async function initialize(lock) {
   $('setup').hidden = false
   window.addEventListener('focus', () => {
     if (!active && !busy) refresh().catch(error => message(error.message))
+  })
+  browser.runtime.onMessage.addListener((command, sender) => {
+    if (sender.id !== browser.runtime.id || command.target !== 'recorder' || !active) return
+    if (!['snapshot', 'stop', 'retry'].includes(command.type)) return
+    return handle(command).then(() => ({ok: true}), error => ({error: error.message}))
   })
   browser.storage.session.onChanged.addListener(changes => {
     if (changes.sourceTab) chooseTab(changes.sourceTab.newValue)
