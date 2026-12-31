@@ -43,6 +43,16 @@ async function command(message) {
   if (!response?.ok) throw new Error(response?.error || 'Recorder unavailable. Try again.')
 }
 
+function chooseDisplay() {
+  return new Promise((resolve, reject) => {
+    chrome.desktopCapture.chooseDesktopMedia(['tab', 'window', 'screen'], id => {
+      const error = chrome.runtime.lastError
+      if (!id || error) reject(new Error(error?.message || 'Sharing cancelled.'))
+      else resolve(id)
+    })
+  })
+}
+
 async function handle(message, sender) {
   if (sender.url === recorderURL && message.type === 'progress') {
     if (message.session.phase === 'recording' && !message.session.lines) {
@@ -78,8 +88,10 @@ async function handle(message, sender) {
     await ensureRecorder()
     try {
       if (!message.microphone && !message.system) throw new Error('Select an audio source.')
-      const streamId = message.system || message.screenshots ? await chrome.tabCapture.getMediaStreamId({targetTabId: tab.id}) : undefined
-      await command({...message, streamId})
+      const displayId = message.screenshots && message.pickDisplay ? await chooseDisplay() : undefined
+      const needsTab = message.system || (message.screenshots && !displayId)
+      const streamId = needsTab ? await chrome.tabCapture.getMediaStreamId({targetTabId: tab.id}) : undefined
+      await command({...message, streamId, displayId})
     } catch (error) {
       if (await hasRecorder()) await chrome.offscreen.closeDocument()
       throw error

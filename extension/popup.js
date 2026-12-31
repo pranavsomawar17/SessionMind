@@ -38,11 +38,12 @@ function checkSetup() {
   const name = providerLabel(status)
   $('connection').textContent = local ? 'On device' : name
   $('engines').textContent = $('disclosure').textContent = ''
+  $('targets').hidden = !$('screens').checked
   $('slideToggle').hidden = true
   if (issue) return
   const {base, model, speech, vision} = profile(status)
   $('engines').textContent = 'Reports · ' + model + '\nAudio · ' + (speech || 'Whisper Base in Chrome')
-  $('snapshotLabel').textContent = status.snapshotSeconds ? 'Screenshots every ' + status.snapshotSeconds + 's' : 'Manual screenshots'
+  $('snapshotLabel').textContent = '▣ Screen share · ' + (status.snapshotSeconds ? 'Every ' + status.snapshotSeconds + 's' : 'Manual')
   $('slideToggle').hidden = !vision || !$('screens').checked
   $('slideLabel').textContent = 'Read slide text with ' + name
   if ($('slideToggle').hidden) $('slides').checked = false
@@ -51,6 +52,7 @@ function checkSetup() {
     ' receives ' + (speech ? 'audio, ' : '') + 'meeting title, transcript and recent project context.'
   if ($('screens').checked) $('disclosure').textContent += $('slides').checked
     ? ' This also sends full tab screenshots.' : ' Snapshots stay in Chrome.'
+  if ($('system').checked) $('disclosure').textContent += ' System records sound from the original tab.'
   $('disclosure').textContent += ' History is saved in Chrome.'
 }
 
@@ -170,6 +172,7 @@ $('setup').onsubmit = async event => {
       slides: $('slides').checked,
       microphone: $('mic').checked, system: $('system').checked, deviceId: $('device').value,
       speaker: $('name').value.trim(),
+      pickDisplay: $('screens').checked && $('target').value === 'picker',
       screenshots: $('screens').checked
     })
   } catch (error) {

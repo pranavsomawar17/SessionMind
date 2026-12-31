@@ -35,7 +35,10 @@
           <label>Your speaker name<input id="name" maxlength="70" placeholder="Me"></label>
           <p>Your microphone records separately, even if you mute yourself in the meeting.</p>
         </div>
-        <label class="switch"><span id="snapshotLabel">Capture screenshots</span><input type="checkbox" id="screens"></label>
+        <label class="switch"><span id="snapshotLabel">Screen share</span><input type="checkbox" id="screens"></label>
+        <label id="targets" hidden>Screenshot source
+          <select id="target"><option value="tab">Current tab</option><option value="picker">Another tab, window or entire screen…</option></select>
+        </label>
         <label class="switch" id="slideToggle" hidden><span id="slideLabel">Read slide text with OCR</span><input type="checkbox" id="slides"></label>
       </div>
       <p id="engines"></p>
