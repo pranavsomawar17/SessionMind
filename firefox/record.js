@@ -1,3 +1,4 @@
+import {restorePrivacy, rememberPrivacy} from './privacy.js'
 import {settings, meetings} from './store.js'
 import {profile, providerLabel} from './providers.js'
 import {setupIssue} from './api.js'
@@ -17,7 +18,6 @@ function message(text) {
 }
 
 function describe() {
-  $('consent').checked = false
   const issue = setupIssue(config)
   $('start').disabled = Boolean(issue)
   $('provider').textContent = providerLabel(config)
@@ -104,10 +104,10 @@ form.onsubmit = async event => {
   for (const field of form.elements) field.disabled = true
   message('')
   try {
+    await rememberPrivacy($('consent'))
     await handle(options)
   } catch (error) {
     for (const field of form.elements) field.disabled = false
-    $('consent').checked = false
     message(error.message)
   } finally {
     busy = false
@@ -137,6 +137,7 @@ async function initialize(lock) {
   $('project').replaceChildren(...Array.from(projects, ([id,name]) => new Option(name,id)), new Option('+ New project',''))
   $('name').value = projects.size ? '' : 'My Project'
   projectChanged()
+  await restorePrivacy($('consent'))
   await refresh()
   $('setup').hidden = false
   window.addEventListener('focus', () => {

@@ -1,3 +1,4 @@
+import {restorePrivacy, rememberPrivacy} from './privacy.js'
 import {profile, providerLabel} from './providers.js'
 import {setupIssue} from './api.js'
 import {settings, meetings} from './store.js'
@@ -75,6 +76,7 @@ async function setup() {
     ])
     if (current) return
     const projects = Array.from(new Map(history.map(m => [m.projectId, {name: m.projectName, id: m.projectId}])).values())
+    await restorePrivacy($('consent'))
     status = config
     tab = tabs[0]
     $('tab').textContent = tab?.title || 'No website selected'
@@ -141,7 +143,6 @@ function render(session) {
 }
 
 $('mic').onchange = async () => {
-  $('consent').checked = false
   if ($('mic').checked) {
     const permission = await navigator.permissions.query({name: 'microphone'})
     if (permission.state !== 'granted') {
@@ -154,7 +155,6 @@ $('mic').onchange = async () => {
 }
 $('project').onchange = updateProject
 $('screens').onchange = $('slides').onchange = () => {
-  $('consent').checked = false
   checkSetup()
 }
 
@@ -164,6 +164,7 @@ $('setup').onsubmit = async event => {
   $('start').textContent = 'Starting…'
   message('')
   try {
+    await rememberPrivacy($('consent'))
     await send('start', {
       tabId: tab.id,
       title: $('title').value.trim() || 'Meeting',

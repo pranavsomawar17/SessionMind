@@ -9,7 +9,7 @@ shared = root / 'extension'
 specific = root / 'firefox'
 files = {}
 for pattern in ('icons/*.png', 'vendor/**/*', 'NOTICE.md', '*.css', 'settings.*', 'history.*',
-                'api.js', 'engine.js', 'providers.js', 'report.js', 'snapshots.js',
+                'privacy.js', 'api.js', 'engine.js', 'providers.js', 'report.js', 'snapshots.js',
                 'store.js', 'whisper.js', 'word.js'):
     for path in shared.glob(pattern):
         if path.is_file():
