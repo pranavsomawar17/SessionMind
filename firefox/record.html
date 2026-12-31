@@ -34,7 +34,14 @@
           </details>
         </div>
           <p id="hint"></p>
-          <label class="switch"><span id="timing">Screenshots</span><input type="checkbox" id="screens"></label>
+          <label class="switch"><span>▣ Screen share · <span id="timing">Screenshots</span></span><input type="checkbox" id="screens"></label>
+          <div id="targets" hidden>
+            <label>Screenshot source<select id="target">
+              <option value="tab">Selected tab</option>
+              <option value="display">Window / entire screen…</option>
+            </select></label>
+            <p id="targetHint"></p>
+          </div>
           <label class="switch" id="vision" hidden>Read slide text with OCR<input type="checkbox" id="ocr"></label>
           <p id="display" hidden>Choose the meeting window in Firefox. Everything visible in the shared area can appear in the report.</p>
         </section>

@@ -1,6 +1,12 @@
 // Keep the microphone and display picker in a visible, user-controlled page.
 const url = browser.runtime.getURL('record.html')
-browser.action.onClicked.addListener(async () => {
+browser.action.onClicked.addListener(async source => {
+  const {session} = await browser.storage.session.get('session')
+  if (!session && /^https?:/.test(source.url || '')) {
+    await browser.storage.session.set({sourceTab: {id: source.id, title: source.title}})
+  } else if (!session && source.url !== url) {
+    await browser.storage.session.remove('sourceTab')
+  }
   const {recorderTab} = await browser.storage.session.get('recorderTab')
   if (recorderTab !== undefined) {
     try {

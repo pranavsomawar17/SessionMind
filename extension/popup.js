@@ -141,7 +141,7 @@ function render(session) {
   if (live) timer = setInterval(updateTime, 1000)
   const unit = session.unsent === 1 ? ' segment' : ' segments'
   const missing = session.unsent ? session.unsent + ' audio' + unit + ' waiting for retry. ' : ''
-  message(missing + [session.error, session.warning].filter(Boolean).join(' '))
+  message(missing + [session.error, session.frameError, session.warning].filter(Boolean).join(' '))
 }
 
 audioControls(checkSetup, message)

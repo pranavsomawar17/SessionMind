@@ -95,8 +95,8 @@ function rotate() {
 async function saveFrame(video) {
   const timestamp = Date.now() / 1000
   const canvas = document.createElement('canvas')
-  canvas.width = Math.min(1280, video.videoWidth)
-  canvas.height = Math.round(video.videoHeight * canvas.width / video.videoWidth)
+  canvas.width = Math.min(1280, video.videoWidth || video.naturalWidth)
+  canvas.height = Math.round((video.videoHeight || video.naturalHeight) * canvas.width / (video.videoWidth || video.naturalWidth))
   canvas.getContext('2d').drawImage(video, 0, 0, canvas.width, canvas.height)
   const pixels = fingerprint(canvas)
   const skip = () => publish({skipped: (session.skipped || 0) + 1})
@@ -121,21 +121,30 @@ async function saveFrame(video) {
   }
 }
 
+function watchFrames(read) {
+  captureFrame = () => {
+    if (session.phase !== 'recording' || snapshotSave) return
+    snapshotSave = read().then(image => saveFrame(image))
+      .then(() => session.frameError && publish({frameError: ''}))
+      .catch(error => publish({frameError: error.message || 'Screenshot unavailable.'}))
+      .finally(() => { snapshotSave = null })
+  }
+  if (config.snapshotSeconds && session.phase === 'recording') {
+    captureFrame()
+    snapshots = setInterval(captureFrame, config.snapshotSeconds * 1000)
+  }
+}
+
 function watchVideo(stream) {
+  if (typeof stream === 'function') return watchFrames(stream)
   const video = document.createElement('video')
   video.muted = true
   video.srcObject = stream
-  captureFrame = () => {
-    if (session.phase !== 'recording' || snapshotSave || !video.videoWidth) return
-    snapshotSave = saveFrame(video)
-      .catch(() => publish({warning: 'Some snapshots could not be saved.'}))
-      .finally(() => { snapshotSave = null })
-  }
   video.play().then(() => {
-    if (config.snapshotSeconds && session.phase === 'recording') {
-      captureFrame()
-      snapshots = setInterval(captureFrame, config.snapshotSeconds * 1000)
-    }
+    watchFrames(async () => {
+      if (!video.videoWidth) throw new Error('Waiting for video. Try again.')
+      return video
+    })
   }).catch(() => publish({warning: 'Snapshots unavailable.'}))
 }
 
@@ -172,7 +181,7 @@ async function start(options) {
     slides: Boolean(visionModel(config) && options.screenshots && options.slides),
     lines: 0, images: 0, unsent: 0, system: options.system ?? options.sharedAudio, microphone: options.microphone, screenshots: options.screenshots
   }
-  if (display?.getVideoTracks().length) {
+  if (display?.getVideoTracks?.().length) {
     const video = display.getVideoTracks()[0]
     video.onended = () => finish('Screen sharing ended.')
     if (video.readyState === 'ended') return finish('Screen sharing ended.')

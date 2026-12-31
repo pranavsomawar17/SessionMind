@@ -13,6 +13,16 @@ const phases = {recording: 'Recording', draining: 'Finishing transcription', gen
   ready: 'Report ready', blocked: 'Transcription paused', failed: 'Report unavailable'}
 let config, active, clock
 let busy = false
+let sourceTab
+function chooseTab(tab) {
+  if (busy || active) return
+  sourceTab = tab
+  const item = $('target').options[0]
+  item.disabled = !tab
+  item.textContent = tab ? 'Tab · ' + tab.title : 'Pick a tab using the toolbar icon'
+  $('target').value = tab ? 'tab' : 'display'
+  if (config) describe()
+}
 
 function message(text) {
   $('message').textContent = text
@@ -28,7 +38,12 @@ function describe() {
   $('hint').textContent = (input ? 'Choose an input in Firefox. Your mic can record even when muted on the call. To hear remote voices with headphones, select a system mix or loopback input. ' : '') +
     (shared ? 'Firefox must supply audio with the shared screen. Many systems only offer video.' : '')
   const images = $('screens').checked
-  $('display').hidden = !images
+  const pinned = $('target').value === 'tab'
+  $('targets').hidden = !images
+  $('display').hidden = !images || pinned
+  $('targetHint').textContent = pinned ?
+    'Only this tab while visible. To change it, click SessionMind on another tab before starting.' :
+    'Choose a Firefox window, another window or a screen in the browser picker.'
   $('models').textContent = $('sharing').textContent = ''
   $('vision').hidden = true
   $('timing').textContent = config.snapshotSeconds ? 'Screenshots every ' + config.snapshotSeconds + 's' : 'Manual screenshots'
@@ -85,7 +100,7 @@ function render(session) {
   $('view').textContent = session.phase === 'ready' ? 'Open report' : 'Review meeting and retry'
   $('word').hidden = session.phase !== 'ready'
   $('word').href = $('view').href + '&word=1'
-  message([session.error, session.warning].filter(Boolean).join(' '))
+  message([session.error, session.frameError, session.warning].filter(Boolean).join(' '))
 }
 
 form.onsubmit = async event => {
@@ -100,6 +115,7 @@ form.onsubmit = async event => {
     type: 'start', title: $('title').value.trim() || 'Meeting',
     projectId: project.value, projectName: project.value ? project.selectedOptions[0].text : $('name').value.trim(),
     microphone: input, deviceId: $('device').value, sharedAudio: shared, speaker: input && shared ? 'Me' : 'Meeting Speaker',
+    sourceId: $('screens').checked && $('target').value === 'tab' ? sourceTab?.id : undefined,
     consent: $('consent').checked, screenshots: $('screens').checked, slides: $('ocr').checked,
     provider: config.provider, endpoint: config.provider === 'custom' ? base : undefined,
     localSpeech: !speech, chunkSeconds: speech ? 45 : 22
@@ -127,7 +143,7 @@ for (const id of ['snapshot','stop','retry','partial']) {
 }
 $('reset').onclick = () => location.reload()
 $('project').onchange = projectChanged
-$('screens').onchange = $('ocr').onchange = describe
+$('target').onchange = $('screens').onchange = $('ocr').onchange = describe
 
 async function initialize(lock) {
   if (!lock) return message('A recorder is already open. Use the SessionMind toolbar button to return to it.')
@@ -140,6 +156,7 @@ async function initialize(lock) {
   $('project').replaceChildren(...Array.from(projects, ([id,name]) => new Option(name,id)), new Option('+ New project',''))
   $('name').value = projects.size ? '' : 'My Project'
   projectChanged()
+  chooseTab((await browser.storage.session.get('sourceTab')).sourceTab)
   await restorePrivacy($('consent'))
   await refresh()
   audioControls(describe, message)()
@@ -148,6 +165,7 @@ async function initialize(lock) {
     if (!active && !busy) refresh().catch(error => message(error.message))
   })
   browser.storage.session.onChanged.addListener(changes => {
+    if (changes.sourceTab) chooseTab(changes.sourceTab.newValue)
     if (changes.session) render(changes.session.newValue)
   })
   return new Promise(() => {}) // Release the recorder lock when this page unloads.

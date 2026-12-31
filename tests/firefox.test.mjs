@@ -5,7 +5,7 @@ import {capture} from '../firefox/capture.js'
 
 const manifest = JSON.parse(readFileSync(new URL('../firefox/manifest.json', import.meta.url)))
 test('Firefox does not require cloud permissions for local transcription', async () => {
-  assert.deepEqual(manifest.permissions, ['storage'])
+  assert.deepEqual(manifest.permissions, ['storage', 'activeTab'])
   assert.deepEqual(manifest.host_permissions, ['http://127.0.0.1/*'])
   const data = manifest.browser_specific_settings.gecko.data_collection_permissions
   assert.deepEqual(data.required, ['none'])
