@@ -158,6 +158,10 @@ $('setup').onsubmit = async event => {
   $('start').textContent = 'Starting…'
   message('')
   try {
+    if ($('mic').checked && (await navigator.permissions.query({name: 'microphone'})).state !== 'granted') {
+      await chrome.tabs.create({url: chrome.runtime.getURL('microphone.html')})
+      return
+    }
     await rememberPrivacy($('consent'))
     await send('start', {
       tabId: tab.id,

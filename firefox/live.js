@@ -21,7 +21,9 @@ function render(session) {
   const update = () => { $('timer').textContent = elapsed(session, session.endedAt || Date.now()) }
   update()
   if (live) timer = setInterval(update, 1000)
-  $('stats').textContent = session.lines + ' lines · ' + session.images + ' screenshots · ' + (session.skipped || 0) + ' skipped'
+  const count = (n, label) => n + ' ' + label + (n === 1 ? '' : 's')
+  $('stats').textContent = count(session.lines, 'line') + (session.screenshots ?
+    ' · ' + count(session.images, 'screenshot') + ' · ' + (session.skipped || 0) + ' skipped' : ' · Screenshots off')
   $('excerpt').textContent = session.summary || session.latest?.text || (live ? 'Listening for speech…' : '')
   $('excerpt').hidden = !$('excerpt').textContent
   $('snapshot').hidden = !live || !session.screenshots

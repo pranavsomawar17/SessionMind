@@ -54,3 +54,36 @@ test('microphone-only mode never opens a display picker', async () => {
     delete navigator.mediaDevices
   }
 })
+
+test('tab screenshots reject a change of selection even during capture', async () => {
+  const {selectedFrame} = await import('../firefox/tab.js')
+  const source = {id: 12, windowId: 3, url: 'https://meeting.example/'}
+  let active = false
+  let captures = 0
+  const tabs = {
+    get: async id => ({...source, id, active}),
+    captureVisibleTab: async windowId => {
+      assert.equal(windowId, source.windowId)
+      captures++
+      active = false
+    }
+  }
+  await assert.rejects(selectedFrame(source, tabs), /Return to the selected/)
+  assert.equal(captures, 0)
+  active = true
+  await assert.rejects(selectedFrame(source, tabs), /Return to the selected/)
+  assert.equal(captures, 1)
+})
+
+test('advanced microphone choice is exact and the browser default stays unconstrained', async () => {
+  const {audioConstraints} = await import('../extension/audio.js')
+  assert.equal(audioConstraints('').audio.deviceId, undefined)
+  assert.deepEqual(audioConstraints('headset').audio.deviceId, {exact: 'headset'})
+})
+
+test('both add-ons use the same screenshot shortcut and release number', () => {
+  const chrome = JSON.parse(readFileSync(new URL('../extension/manifest.json', import.meta.url)))
+  assert.equal(manifest.version, chrome.version)
+  assert.deepEqual(chrome.commands.snapshot, manifest.commands.snapshot)
+  assert.equal(manifest.commands.snapshot.suggested_key.default, 'Alt+Shift+M')
+})

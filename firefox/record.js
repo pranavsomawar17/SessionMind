@@ -16,6 +16,7 @@ let busy = false
 let sourceTab
 function chooseTab(tab) {
   if (busy || active) return
+  if (tab && (!$('title').value || $('title').value === sourceTab?.title)) $('title').value = tab.title.slice(0, 160)
   sourceTab = tab
   const item = $('target').options[0]
   item.disabled = !tab

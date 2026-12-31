@@ -1,4 +1,4 @@
-# SessionMind 2.2 · Chrome Web Store submission
+# SessionMind 2.3 · Chrome Web Store submission
 
 Use the [Chrome Web Store Developer Dashboard](https://chrome.google.com/webstore/devconsole) with the registered publisher account. The ZIP is the upload package. Store images, the privacy policy and reviewer notes belong in the dashboard outside the ZIP. Public installation becomes available after submission, review and publication.
 
@@ -37,6 +37,7 @@ Record only with permission. Microphone recording is independent of the meeting 
 | --- | --- |
 | activeTab | Check the user-selected tab is a website and prefill the editable meeting title. |
 | tabCapture | Obtain that tab’s audio and optional video frames after a user starts recording. |
+| desktopCapture | Let the user select a different tab, window or screen for screenshots in the browser picker. |
 | offscreen | Continue recording, transcription and reporting while the popup is closed. |
 | storage | Maintain the recording preview and remember the last selected project. |
 | https://api.groq.com/* | Validate user keys and process audio, meeting text and explicitly enabled OCR through Groq. |

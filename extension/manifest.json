@@ -24,7 +24,7 @@
   },
   "commands": {
     "snapshot": {
-      "suggested_key": {"default": "Alt+Shift+S"},
+      "suggested_key": {"default": "Alt+Shift+M"},
       "description": "Take a meeting screenshot"
     }
   },

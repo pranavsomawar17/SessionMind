@@ -6,6 +6,7 @@ chrome.runtime.onInstalled.addListener(({reason}) => {
 
 // Only the recorder owns live streams. The worker can sleep between messages.
 const recorderURL = chrome.runtime.getURL('recorder.html')
+const pickerURL = chrome.runtime.getURL('picker.html')
 const badges = {
   recording: ['REC', '#be2547'],
   draining: ['…', '#465ACF'],
@@ -24,7 +25,7 @@ async function save(session) {
 
 async function hasRecorder() {
   const matches = await chrome.runtime.getContexts({
-    contextTypes: ['OFFSCREEN_DOCUMENT'], documentUrls: [recorderURL]
+    contextTypes: ['OFFSCREEN_DOCUMENT', 'TAB'], documentUrls: [recorderURL, pickerURL]
   })
   return matches.length > 0
 }
@@ -43,23 +44,53 @@ async function command(message) {
   if (!response?.ok) throw new Error(response?.error || 'Recorder unavailable. Try again.')
 }
 
-function chooseDisplay() {
+async function chooseDisplay(start) {
+  const url = pickerURL
   return new Promise((resolve, reject) => {
-    chrome.desktopCapture.chooseDesktopMedia(['tab', 'window', 'screen'], id => {
-      const error = chrome.runtime.lastError
-      if (!id || error) reject(new Error(error?.message || 'Sharing cancelled.'))
-      else resolve(id)
-    })
+    let picker
+    function cleanup() {
+      chrome.runtime.onMessage.removeListener(receive)
+      chrome.windows.onRemoved.removeListener(closed)
+    }
+    function closed(id) {
+      if (id !== picker?.id) return
+      cleanup()
+      reject(new Error('Sharing cancelled.'))
+    }
+    function receive(message, sender, respond) {
+      if (message.target !== 'picker' || sender.url !== url || sender.tab?.windowId !== picker?.id) return
+      cleanup()
+      if (!message.displayId) {
+        respond({})
+        reject(new Error(message.error || 'Sharing cancelled.'))
+        return
+      }
+      start(message.displayId).then(() => {
+        respond({})
+        resolve()
+      }, error => {
+        respond({error: error.message})
+        reject(error)
+      })
+      return true
+    }
+    chrome.runtime.onMessage.addListener(receive)
+    chrome.windows.onRemoved.addListener(closed)
+    chrome.windows.create({url, type: 'popup', width: 415, height: 290})
+      .then(win => { picker = win }, error => { cleanup(); reject(error) })
   })
 }
 
 async function handle(message, sender) {
-  if (sender.url === recorderURL && message.type === 'progress') {
+  if ([recorderURL, pickerURL].includes(sender.url) && message.type === 'progress') {
     if (message.session.phase === 'recording' && !message.session.lines) {
       await chrome.storage.local.set({projectId: message.session.projectId})
     }
     await save(message.session)
-    if (['ready', 'failed'].includes(message.session.phase)) await chrome.offscreen.closeDocument()
+    if (['ready', 'failed'].includes(message.session.phase)) {
+      if (sender.url === recorderURL) await chrome.offscreen.closeDocument()
+      else await chrome.tabs.remove(sender.tab.id)
+    }
     return
   }
   if (sender.url?.startsWith(chrome.runtime.getURL('history.html') + '?') && message.type === 'deleted') {
@@ -67,7 +98,7 @@ async function handle(message, sender) {
     if (session?.id === message.id && ['ready', 'failed'].includes(session.phase)) await save(null)
     return
   }
-  if (sender.url !== chrome.runtime.getURL('popup.html')) return
+  if (sender.url !== chrome.runtime.getURL('popup.html') && !(sender.url === pickerURL && message.type === 'stop')) return
   const {session} = await chrome.storage.session.get('session')
   if (message.type === 'status') {
     if (session && !['ready', 'failed'].includes(session.phase) && !await hasRecorder()) {
@@ -85,15 +116,19 @@ async function handle(message, sender) {
     if (tab?.id !== message.tabId || !/^https?:/.test(tab?.url || '')) {
       throw new Error('Open SessionMind from the meeting tab.')
     }
-    await ensureRecorder()
+    const picking = message.screenshots && message.pickDisplay
+    if (!picking) await ensureRecorder()
     try {
       if (!message.microphone && !message.system) throw new Error('Select an audio source.')
-      const displayId = message.screenshots && message.pickDisplay ? await chooseDisplay() : undefined
-      const needsTab = message.system || (message.screenshots && !displayId)
-      const streamId = needsTab ? await chrome.tabCapture.getMediaStreamId({targetTabId: tab.id}) : undefined
-      await command({...message, streamId, displayId})
+      const start = async displayId => {
+        const needsTab = message.system || (message.screenshots && !displayId)
+        const streamId = needsTab ? await chrome.tabCapture.getMediaStreamId({targetTabId: tab.id}) : undefined
+        await command({...message, streamId, displayId})
+      }
+      if (picking) await chooseDisplay(start)
+      else await start()
     } catch (error) {
-      if (await hasRecorder()) await chrome.offscreen.closeDocument()
+      if (!picking && await hasRecorder()) await chrome.offscreen.closeDocument()
       throw error
     }
   } else if (message.type === 'retry' && session?.phase === 'failed') {
@@ -110,7 +145,7 @@ chrome.runtime.onMessage.addListener((message, sender, respond) => {
   if (message.target !== 'worker') return
   const run = () => handle(message, sender)
   let pending
-  if (sender.url === recorderURL) {
+  if ([recorderURL, pickerURL].includes(sender.url)) {
     pending = run()
   } else {
     pending = actions.then(run)

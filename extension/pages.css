@@ -68,7 +68,6 @@ details img { width: 100%; }
 }
 @media print { .task strong, .task small { color: black; } }
 #config section p { margin: 6px 0; }
-.preferences #closeWidget { margin: 0; padding: 5px 12px; }
 @media (max-width: 560px) {
   .preferences { padding: 0 14px 12px; margin: 12px auto; }
   .preferences h1 { display: none; }
