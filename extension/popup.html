@@ -22,8 +22,16 @@
       <label>Project<select id="project"></select></label>
       <label id="newProject" hidden>New project name<input id="projectName" maxlength="100"></label>
       <div class="options">
-        <label class="switch">Include my microphone<input type="checkbox" id="mic"></label>
+        <div class="sources" role="group" aria-label="Audio sources">
+          <label><input type="checkbox" id="system" checked><span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 9h4l5-4v14l-5-4H3zM16 8q4 4 0 8M19 5q7 7 0 14"/></svg>System</span></label>
+          <label><input type="checkbox" id="mic" ><span><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="9" y="2" width="6" height="13" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v4M9 22h6"/></svg>Microphone</span></label>
+        </div>
         <div id="micFields" hidden>
+          <details><summary>Advanced · Choose microphone</summary>
+            <label>Audio input<select id="device"><option value="">Browser default</option></select></label>
+            <button type="button" id="devices">Allow microphone and list devices</button>
+            <p>Briefly opens your microphone to show device names. No audio is saved during setup.</p>
+          </details>
           <label>Your speaker name<input id="name" maxlength="70" placeholder="Me"></label>
           <p>Your microphone records separately, even if you mute yourself in the meeting.</p>
         </div>

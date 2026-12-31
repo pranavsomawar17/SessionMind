@@ -1,3 +1,4 @@
+import {audioControls} from './audio.js'
 import {settingsWidget} from './widget.js'
 import {restorePrivacy, rememberPrivacy} from './privacy.js'
 import {profile, providerLabel} from './providers.js'
@@ -29,7 +30,7 @@ async function send(type, options = {}) {
 }
 
 function checkSetup() {
-  const issue = setupIssue(status)
+  const issue = setupIssue(status) || (!$('mic').checked && !$('system').checked ? 'Choose at least one audio source.' : '')
   const validTab = /^https?:/.test(tab?.url || '')
   $('start').disabled = Boolean(issue) || !validTab
   message(issue || (!validTab ? 'Open the extension on a meeting website.' : ''))
@@ -117,7 +118,7 @@ function render(session) {
   const counts = [session.lines + (session.lines === 1 ? ' transcript line' : ' transcript lines')]
   if (session.screenshots) counts.push(session.images + (session.images === 1 ? ' snapshot' : ' snapshots'))
   $('stats').textContent = counts.join(' · ')
-  $('connection').textContent = (session.provider === 'ollama' ? 'Local · ' : providerLabel(session) + ' · ') + (session.microphone ? 'Tab + mic' : 'Tab audio')
+  $('connection').textContent = (session.provider === 'ollama' ? 'Local · ' : providerLabel(session) + ' · ') + (session.system === false ? 'Mic' : session.microphone ? 'Tab + mic' : 'Tab audio')
   const live = session.phase === 'recording'
   const blocked = session.phase === 'blocked'
   const ready = session.phase === 'ready'
@@ -143,17 +144,7 @@ function render(session) {
   message(missing + [session.error, session.warning].filter(Boolean).join(' '))
 }
 
-$('mic').onchange = async () => {
-  if ($('mic').checked) {
-    const permission = await navigator.permissions.query({name: 'microphone'})
-    if (permission.state !== 'granted') {
-      $('mic').checked = false
-      await chrome.tabs.create({url: chrome.runtime.getURL('microphone.html')})
-      return
-    }
-  }
-  $('micFields').hidden = !$('mic').checked
-}
+audioControls(checkSetup, message)
 $('project').onchange = updateProject
 $('screens').onchange = $('slides').onchange = () => {
   checkSetup()
@@ -177,7 +168,7 @@ $('setup').onsubmit = async event => {
       chunkSeconds: profile(status).speech ? 45 : 22,
       consent: $('consent').checked,
       slides: $('slides').checked,
-      microphone: $('mic').checked,
+      microphone: $('mic').checked, system: $('system').checked, deviceId: $('device').value,
       speaker: $('name').value.trim(),
       screenshots: $('screens').checked
     })

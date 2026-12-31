@@ -77,7 +77,8 @@ async function handle(message, sender) {
     }
     await ensureRecorder()
     try {
-      const streamId = await chrome.tabCapture.getMediaStreamId({targetTabId: tab.id})
+      if (!message.microphone && !message.system) throw new Error('Select an audio source.')
+      const streamId = message.system || message.screenshots ? await chrome.tabCapture.getMediaStreamId({targetTabId: tab.id}) : undefined
       await command({...message, streamId})
     } catch (error) {
       if (await hasRecorder()) await chrome.offscreen.closeDocument()

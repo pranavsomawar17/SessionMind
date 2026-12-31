@@ -13,7 +13,7 @@ export async function capture(options, streams, resources) {
     }
   }
   if (options.microphone) {
-    const stream = await navigator.mediaDevices.getUserMedia({audio: {echoCancellation: false}})
+    const stream = await navigator.mediaDevices.getUserMedia({audio: {echoCancellation: false, ...(options.deviceId ? {deviceId: {exact: options.deviceId}} : {})}})
     streams.push({stream, speaker: options.speaker || 'Meeting Speaker'})
   }
   if (!streams.length) throw new Error('Select an audio source.')

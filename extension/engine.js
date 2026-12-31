@@ -170,7 +170,7 @@ async function start(options) {
   session = {
     id: record.id, projectId, provider: record.provider, title: record.title, phase: 'recording', startedAt: record.startedAt,
     slides: Boolean(visionModel(config) && options.screenshots && options.slides),
-    lines: 0, images: 0, unsent: 0, microphone: options.microphone, screenshots: options.screenshots
+    lines: 0, images: 0, unsent: 0, system: options.system ?? options.sharedAudio, microphone: options.microphone, screenshots: options.screenshots
   }
   if (display?.getVideoTracks().length) {
     const video = display.getVideoTracks()[0]

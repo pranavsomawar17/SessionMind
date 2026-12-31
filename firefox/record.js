@@ -1,3 +1,4 @@
+import {audioControls} from './audio.js'
 import {settingsWidget} from './widget.js'
 import {restorePrivacy, rememberPrivacy} from './privacy.js'
 import {settings, meetings} from './store.js'
@@ -19,11 +20,11 @@ function message(text) {
 }
 
 function describe() {
-  const issue = setupIssue(config)
+  const issue = setupIssue(config) || (!$('mic').checked && !$('system').checked ? 'Choose at least one audio source.' : '')
   $('start').disabled = Boolean(issue)
   $('provider').textContent = providerLabel(config)
-  const input = $('audio').value !== 'shared'
-  const shared = $('audio').value !== 'input'
+  const input = $('mic').checked
+  const shared = $('system').checked
   $('hint').textContent = (input ? 'Choose an input in Firefox. Your mic can record even when muted on the call. To hear remote voices with headphones, select a system mix or loopback input. ' : '') +
     (shared ? 'Firefox must supply audio with the shared screen. Many systems only offer video.' : '')
   const images = $('screens').checked
@@ -91,13 +92,14 @@ form.onsubmit = async event => {
   event.preventDefault()
   if (busy || active || setupIssue(config)) return
   busy = true
-  const source = $('audio').value
+  const input = $('mic').checked
+  const shared = $('system').checked
   const {base, speech} = profile(config)
   const project = $('project')
   const options = {
     type: 'start', title: $('title').value.trim() || 'Meeting',
     projectId: project.value, projectName: project.value ? project.selectedOptions[0].text : $('name').value.trim(),
-    microphone: source !== 'shared', sharedAudio: source !== 'input', speaker: source === 'both' ? 'Me' : 'Meeting Speaker',
+    microphone: input, deviceId: $('device').value, sharedAudio: shared, speaker: input && shared ? 'Me' : 'Meeting Speaker',
     consent: $('consent').checked, screenshots: $('screens').checked, slides: $('ocr').checked,
     provider: config.provider, endpoint: config.provider === 'custom' ? base : undefined,
     localSpeech: !speech, chunkSeconds: speech ? 45 : 22
@@ -125,7 +127,7 @@ for (const id of ['snapshot','stop','retry','partial']) {
 }
 $('reset').onclick = () => location.reload()
 $('project').onchange = projectChanged
-$('audio').onchange = $('screens').onchange = $('ocr').onchange = describe
+$('screens').onchange = $('ocr').onchange = describe
 
 async function initialize(lock) {
   if (!lock) return message('A recorder is already open. Use the SessionMind toolbar button to return to it.')
@@ -140,6 +142,7 @@ async function initialize(lock) {
   projectChanged()
   await restorePrivacy($('consent'))
   await refresh()
+  audioControls(describe, message)()
   $('setup').hidden = false
   window.addEventListener('focus', () => {
     if (!active && !busy) refresh().catch(error => message(error.message))
