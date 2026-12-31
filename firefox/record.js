@@ -1,3 +1,4 @@
+import {settingsWidget} from './widget.js'
 import {restorePrivacy, rememberPrivacy} from './privacy.js'
 import {settings, meetings} from './store.js'
 import {profile, providerLabel} from './providers.js'
@@ -149,3 +150,5 @@ async function initialize(lock) {
   return new Promise(() => {}) // Release the recorder lock when this page unloads.
 }
 navigator.locks.request('recorder', {ifAvailable: true}, initialize).catch(error => message(error.message))
+
+settingsWidget(() => refresh().catch(error => message(error.message)))

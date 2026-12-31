@@ -4,6 +4,15 @@ import {verify, ollamaModels, uniqueKeys} from './api.js'
 import {providers, normalizeBase, profile, providerPermissions, firefox} from './providers.js'
 
 const $ = id => document.getElementById(id)
+const embedded = window.parent !== window
+if (embedded) {
+  const back = document.querySelector('header a')
+  back.textContent = '← Back'
+  back.onclick = event => {
+    event.preventDefault()
+    parent.postMessage('settings-close', location.origin)
+  }
+}
 const config = await settings()
 const fields = ['provider', 'groqModel', 'speechModel', 'language', 'ollamaModel', 'groqVision', 'localVision', 'snapshotSeconds']
 for (const name of fields) $(name).value = config[name]
@@ -154,6 +163,7 @@ $('config').onsubmit = async event => {
     }
     await saveSettings(next)
     Object.assign(config, next)
+    if (embedded) parent.postMessage('settings-saved', location.origin)
     feedback(clearing ? 'Keys cleared for this provider.' : 'Saved. Return to SessionMind to start recording.')
   } catch (error) {
     feedback(error.message, true)

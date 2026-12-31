@@ -1,3 +1,4 @@
+import {settingsWidget} from './widget.js'
 import {providerLabel, settingsForMeeting} from './providers.js'
 import {meetings, meeting, snapshots, removeMeeting, settings} from './store.js'
 import {makeReport, elapsed} from './report.js'
@@ -173,3 +174,5 @@ async function show() {
 }
 
 ;(id ? show() : list()).catch(error => add(main, 'p', error.message, 'error'))
+
+settingsWidget(() => {})

@@ -1,3 +1,4 @@
+import {settingsWidget} from './widget.js'
 import {restorePrivacy, rememberPrivacy} from './privacy.js'
 import {profile, providerLabel} from './providers.js'
 import {setupIssue} from './api.js'
@@ -215,3 +216,9 @@ try {
   $('loading').hidden = true
   message(error.message)
 }
+
+settingsWidget(async () => {
+  if (current) return
+  status = await settings()
+  checkSetup()
+})
