@@ -1,6 +1,6 @@
 # SessionMind for Firefox
 
-Submit through the [Mozilla Add-ons Developer Hub](https://addons.mozilla.org/en-US/developers/) for public distribution on desktop Firefox. Use the free listing with no paid SessionMind features.
+[Public Firefox listing](https://addons.mozilla.org/en-US/firefox/addon/sessionmind/) · Submit through the [Mozilla Add-ons Developer Hub](https://addons.mozilla.org/en-US/developers/) for public distribution on desktop Firefox. Use the free listing with no paid SessionMind features.
 
 ## Listing
 
@@ -23,6 +23,8 @@ SessionMind is free. Local transcription uses bundled Whisper and works with a l
 
 Run `python3 scripts/extension/firefox.py` at the repository root. Upload `SessionMind-Firefox.zip` as the add-on and `SessionMind-Firefox-source.zip` as matching source. [Build instructions](../firefox/BUILD.md) are included in the source. The runtime contains local ONNX model weights and libraries for offline transcription. All executable code is packaged. The add-on requests the selected HTTPS provider domain for cloud profiles. Firefox requires optional all-sites access for background screenshots with tabs.captureTab. Without that grant, foreground screenshots use activeTab. The scripting permission lets the recorder inject listen.js on the selected meeting page for tab audio. The empty frames.html page refreshes Firefox’s extension API after a new permission grant without restarting the recorder.
 
-Open AI settings and choose Ollama with a local chat model installed at 127.0.0.1:11434. If necessary, use the exact extension origin displayed under Connect Ollama to Firefox in OLLAMA_ORIGINS and restart Ollama. Save settings and return to the recorder. Choose the microphone and speak a few sentences with a task and a question. Stop and open the report. Try Word download, history and deletion. To check optional screenshots use manual timing, share a static presentation window and take two frames. Only one should appear. No test credentials are required for local mode.
+Open AI settings and choose Ollama with a local chat model installed at 127.0.0.1:11434. If necessary, use the exact extension origin displayed under Connect Ollama to Firefox in OLLAMA_ORIGINS and restart Ollama. Save settings and return to the recorder. Choose the microphone and speak a few sentences with a task and a question. Stop and open the report. Try Word download, history and deletion. To test manual screenshots, press Alt+Shift+M twice on the same meeting slide. Expect a check mark followed by DUP. Allow background screenshots in the recorder, change slides, switch tabs and use the shortcut again. Check that the new image is from the meeting. No test credentials are required for local mode.
 
-[Recorder screenshot](firefox/recorder.png) · [Report screenshot](firefox/report.png) from a synthetic meeting in desktop Firefox.
+[Start](firefox/start.png) · [Project setup](firefox/setup.png) · [Live controls](firefox/live.png) · [Recorder tab](firefox/recorder.png) · [Report](firefox/report.png)
+
+These screenshots use sample meeting data in desktop Firefox.

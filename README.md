@@ -1,37 +1,45 @@
 <div align="center">
-
-# SessionMind
-
-<p><strong>AI meeting intelligence that listens, transcribes, and writes evidence-backed reports.</strong></p>
-
-<p>
-Capture live browser meetings or uploaded recordings and slides —<br />
-in the cloud with your own keys or locally (<strong>Ollama + Whisper</strong>).
-</p>
-
-<p>
-<img src="https://img.shields.io/badge/FastAPI-009688?style=for-the-badge&logo=fastapi&logoColor=white" alt="FastAPI" />
-<img src="https://img.shields.io/badge/Python-3776AB?style=for-the-badge&logo=python&logoColor=white" alt="Python" />
-<img src="https://img.shields.io/badge/JavaScript-F7DF1E?style=for-the-badge&logo=javascript&logoColor=black" alt="JavaScript" />
-<img src="https://img.shields.io/badge/SQLite-003B57?style=for-the-badge&logo=sqlite&logoColor=white" alt="SQLite" />
-<img src="https://img.shields.io/badge/Groq-F55036?style=for-the-badge" alt="Groq" />
-<img src="https://img.shields.io/badge/Ollama-000000?style=for-the-badge&logo=ollama&logoColor=white" alt="Ollama" />
-<img src="https://img.shields.io/badge/Whisper-412991?style=for-the-badge&logo=openai&logoColor=white" alt="Whisper" />
-<img src="https://img.shields.io/badge/FFmpeg-007808?style=for-the-badge&logo=ffmpeg&logoColor=white" alt="FFmpeg" />
-</p>
-
-<p>
-<a href="#quickstart">Get started</a> ·
-<a href="#chrome-extension">Chrome extension</a> ·
-<a href="#firefox-extension">Firefox add-on</a> ·
-<a href="#demo">Demo</a> ·
-<a href="examples/demo_report.md">Sample report</a> ·
-<a href="#configuration">Configuration</a>
-</p>
-
+  <img src="store/mark.png" width="184" height="184" alt="SessionMind logo" />
+  <h1>SessionMind</h1>
+  <p><strong>Record a meeting. Find decisions, open questions and who owns the next step.</strong></p>
+  <p>Capture meetings in your browser or upload recordings and slides to the web app.<br />
+  Use your own API keys or run locally with Whisper and Ollama.</p>
+  <p>
+    <strong><a href="https://addons.mozilla.org/en-US/firefox/addon/sessionmind/">Install SessionMind for Firefox</a></strong>
+    · <a href="#chrome-extension">Chrome</a>
+    · <a href="#microsoft-edge-extension">Edge</a>
+    · <a href="#quickstart">Web app setup</a>
+  </p>
+  <p>
+    <a href="#firefox-extension">Firefox guide</a>
+    · <a href="#demo">Demo</a>
+    · <a href="examples/demo_report.md">Sample report</a>
+    · <a href="#configuration">Configuration</a>
+  </p>
 </div>
 
----
+## Inside the Firefox extension
+
+Open the pinned extension on your meeting tab. Choose a project and audio sources, then click **Record**. Keep the recorder tab open and use the toolbar from any tab to check progress, take a screenshot or end the meeting.
+
+<table>
+  <tr>
+    <th width="50%">Choose a project and sources</th>
+    <th width="50%">Start and manage a recording</th>
+  </tr>
+  <tr>
+    <td align="center" valign="top">
+      <img src="store/firefox/setup.png" width="396" alt="Project picker, microphone, system audio and screen sharing set to ten-second screenshots" />
+    </td>
+    <td align="center" valign="top">
+      <img src="store/firefox/start.png" width="396" alt="SessionMind toolbar popup with Start recording" />
+      <br /><br />
+      <img src="store/firefox/live.png" width="396" alt="Live timer, transcript, audio toggles, screenshot shortcut and end meeting button" />
+    </td>
+  </tr>
+</table>
+
+These Firefox 2.4.1 previews use a sample meeting. [View the recorder tab](store/firefox/recorder.png) · [View a report](store/firefox/report.png) · [Download a sample Word report](examples/extension-example.docx)
 
 ## Demo
 
@@ -43,9 +51,20 @@ https://github.com/user-attachments/assets/4eacaf5f-87ac-4dce-ae32-9856b7213a12
 
 ---
 
-**Want to record from Chrome?** [Install the standalone extension](#chrome-extension). It works independently of the Python app.
+The browser extensions work independently of the Python web app. [Install for Firefox](https://addons.mozilla.org/en-US/firefox/addon/sessionmind/) or follow the [Chrome setup guide](#chrome-extension).
 
 ## What the web app does
+
+<p>
+<img src="https://img.shields.io/badge/FastAPI-009688?style=for-the-badge&logo=fastapi&logoColor=white" alt="FastAPI" />
+<img src="https://img.shields.io/badge/Python-3776AB?style=for-the-badge&logo=python&logoColor=white" alt="Python" />
+<img src="https://img.shields.io/badge/JavaScript-F7DF1E?style=for-the-badge&logo=javascript&logoColor=black" alt="JavaScript" />
+<img src="https://img.shields.io/badge/SQLite-003B57?style=for-the-badge&logo=sqlite&logoColor=white" alt="SQLite" />
+<img src="https://img.shields.io/badge/Groq-F55036?style=for-the-badge" alt="Groq" />
+<img src="https://img.shields.io/badge/Ollama-000000?style=for-the-badge&logo=ollama&logoColor=white" alt="Ollama" />
+<img src="https://img.shields.io/badge/Whisper-412991?style=for-the-badge&logo=openai&logoColor=white" alt="Whisper" />
+<img src="https://img.shields.io/badge/FFmpeg-007808?style=for-the-badge&logo=ffmpeg&logoColor=white" alt="FFmpeg" />
+</p>
 
 - **Capture live meetings.** Share a browser tab or window with system audio in Chrome/Chromium. Audio chunks are transcribed in real time, and screenshots are captured every 30s (with optional vision OCR for captions/slides).
 - **Surface live insights.** Every 20s, incoming transcript lines are scanned for **action items**, **decisions**, **open questions**, and the **current topic** — with one-click **Confirm** and **Dismiss** triage.
@@ -117,7 +136,7 @@ The synthetic example shows the Word layout, including native action and questio
 
 **Development.** Run `node tests/extension.test.mjs` with Node 22. To verify the packaged assets, run `cd scripts/extension && sha256sum -c assets.sha256`. To rebuild them from that directory, run `npm ci --ignore-scripts` and `bash vendor.sh`. See [bundled dependencies](extension/NOTICE.md) for sources and licenses. To test and package a committed build, run `bash scripts/extension/package.sh`.
 
-### Recording controls in 2.3.0
+### Chrome and Edge recording controls
 
 Click the pinned SessionMind button on a meeting tab. Open **AI settings** in the widget, then save to return to your draft. The privacy notice is acknowledged once per browser profile. Always get permission from participants. Choose System, Microphone or both. Under **Advanced**, allow access to list your available inputs and choose your headset or laptop microphone. System audio on Chrome and Edge comes from the original tab.
 
@@ -129,13 +148,25 @@ The desktop Edge build shares Chrome’s tab recorder, local Whisper, AI provide
 
 ## Firefox extension
 
-The desktop Firefox add-on runs independently of the SessionMind server. Firefox 142 or newer is required. [Build and submission details](store/FIREFOX.md) · [Privacy policy](PRIVACY.md)
+[Install SessionMind from Firefox Add-ons](https://addons.mozilla.org/en-US/firefox/addon/sessionmind/) for desktop Firefox 142 or newer. The steps below describe the 2.4.1 build in this repository. The store may offer an earlier version. [Build and submission details](store/FIREFOX.md) · [Privacy policy](PRIVACY.md)
 
 1. Open SessionMind on the meeting tab. In **AI settings**, choose local Ollama or an API provider. Firefox requests permission before you can use a cloud provider.
 2. Click **Start recording**, choose **New project** or **Old project**, enter the meeting title and select audio sources. **Microphone** records the selected input, even if the call is muted. **System** captures supported audio and video players in the original tab, including live media streams. For other apps or calls that use unsupported players, choose a monitor or loopback input under **Advanced · Audio devices** if your system provides one. The Firefox screen picker is used only for pictures.
-3. Enable **Screen share** for optional screenshots and OCR. Click **Record**. A dedicated recorder tab opens. For a window or display, click **Choose screen & record** there and select a surface in Firefox. Everything visible on that surface may be captured.
+3. Enable **Screen share** for timed screenshots, optional OCR or a different capture source. Click **Record**. A dedicated recorder tab opens. For a window or display, click **Choose screen & record** there and select a surface in Firefox. Everything visible on that surface may be captured.
 4. For selected-tab screenshots, use **Allow background screenshots** in the recorder if you want to switch tabs. Firefox requires optional access to all websites for that feature. Declining pauses screenshots while the meeting tab is inactive. Audio continues independently. Navigation or closing the meeting page can disconnect tab audio and screenshots.
 5. Keep the recorder tab open. From any tab, click SessionMind to check elapsed time, turn either audio source on or off, take a screenshot (**Alt+Shift+M**) or end the meeting. Turning both inputs off pauses audio while the meeting timer and any scheduled screenshots continue.
+
+### Screenshot shortcut
+
+Press **Alt+Shift+M** during a recording, or click **Take screenshot**. With **Screen share** off, a manual capture saves one image of the original meeting tab locally. The timer and OCR stay off. With sharing on, the shortcut uses the selected source.
+
+| Toolbar badge | What happened |
+| --- | --- |
+| ✓ | SessionMind saved the screenshot. |
+| DUP | The image matches an earlier screenshot. SessionMind kept one copy. |
+| ! | Capture failed. Open the popup for details. For background capture, allow access in the recorder or return to the original tab. |
+
+If another app uses the key combination, click **Change shortcut** in the live controls. The screenshot button shows your current Firefox shortcut.
 
 For temporary development testing, build with `python3 scripts/extension/firefox.py` and select `SessionMind-Firefox.zip` under **Load Temporary Add-on** at `about:debugging#/runtime/this-firefox`. This unsigned build is for testing only.
 
