@@ -42,7 +42,9 @@ def package(dest, entries):
         print(dest, len(z.namelist()), 'files')
 
 manifest = json.loads(files['manifest.json'].read_text())
-for page in [*manifest['background']['scripts'], manifest['options_ui']['page'], 'record.html', *manifest['icons'].values()]:
+for page in [*manifest['background']['scripts'], manifest['options_ui']['page'],
+             manifest['action']['default_popup'].split('?')[0], 'record.html', 'frames.html', 'listen.js',
+             *manifest['icons'].values()]:
     if page not in files:
         raise ValueError(page)
 package('SessionMind-Firefox.zip', files)

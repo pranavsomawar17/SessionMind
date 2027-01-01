@@ -15,26 +15,37 @@
     <a id="settings" href="settings.html">AI settings</a>
   </header>
   <main>
+    <section id="home" hidden>
+      <div class="status"><i></i>Meeting recorder</div>
+      <h1 id="source"></h1>
+      <p>Record a meeting in a separate tab. You can keep working anywhere in Firefox.</p>
+      <button id="begin" class="primary">Start recording</button>
+    </section>
     <div id="setup" hidden>
-      <h1>Record a meeting</h1>
       <form>
         <section>
-          <label>Meeting title<input id="title" required maxlength="160" placeholder="Weekly sync"></label>
-          <label>Project<select id="project"></select></label>
+          <div class="pair" aria-label="Choose project" role="group">
+            <button type="button" id="newProject">New project</button>
+            <button type="button" id="oldProject">Old project</button>
+          </div>
+          <label id="existing">Project<select id="project"></select></label>
           <label id="create">New project name<input id="name" maxlength="100"></label>
+          <label>Meeting title<input id="title" required maxlength="160" placeholder="Weekly sync"></label>
           <div class="sources" role="group" aria-label="Audio sources">
-          <label><input type="checkbox" id="system" ><span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 9h4l5-4v14l-5-4H3zM16 8q4 4 0 8M19 5q7 7 0 14"/></svg>System</span></label>
-          <label><input type="checkbox" id="mic" checked><span><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="9" y="2" width="6" height="13" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v4M9 22h6"/></svg>Microphone</span></label>
-        </div>
-        <div id="micFields" hidden>
-          <details><summary>Advanced · Choose microphone</summary>
-            <label>Audio input<select id="device"><option value="">Browser default</option></select></label>
-            <button type="button" id="devices">Allow microphone and list devices</button>
-            <p>Briefly opens your microphone to show device names. No audio is saved during setup.</p>
-          </details>
-        </div>
+            <label><input type="checkbox" id="system"><span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 9h4l5-4v14l-5-4H3zM16 8q4 4 0 8M19 5q7 7 0 14"/></svg>System</span></label>
+            <label><input type="checkbox" id="mic" checked><span><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="9" y="2" width="6" height="13" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v4M9 22h6"/></svg>Microphone</span></label>
+          </div>
+          <div id="micFields" hidden>
+            <details><summary>Advanced · Audio devices</summary>
+              <label>Microphone<select id="device"><option value="">Browser default</option></select></label>
+              <label>System audio<select id="loopback"><option value="">Meeting tab</option></select></label>
+              <p>For sound from other apps, choose a monitor or loopback device here. A physical microphone records room sound.</p>
+              <button type="button" id="devices">Allow microphone and list devices</button>
+              <p>Briefly opens your microphone to show device names. No audio is saved during setup.</p>
+            </details>
+          </div>
           <p id="hint"></p>
-          <label class="switch"><span>▣ Screen share · <span id="timing">Screenshots</span></span><input type="checkbox" id="screens"></label>
+          <label class="switch share"><span>▣ Screen share<span id="timing">Screenshots</span></span><input type="checkbox" id="screens"></label>
           <div id="targets" hidden>
             <label>Screenshot source<select id="target">
               <option value="tab">Selected tab</option>
@@ -49,11 +60,11 @@
           <div class="status"><i></i><span id="provider"></span></div>
           <p id="models"></p>
           <p id="sharing"></p>
-          <p>Keep this recorder tab open through report generation. Closing it stops capture and discards unprocessed audio.</p>
+          <p>Keep the recorder tab open until your report is ready.</p>
           <a href="https://github.com/pranavsomawar17/SessionMind/blob/main/PRIVACY.md" target="_blank" rel="noreferrer">Privacy policy ↗</a>
           <label class="consent"><input required type="checkbox" id="consent">I understand how SessionMind processes recordings. Remember this on this device.</label>
           <p>Only record with everyone’s permission.</p>
-      <button class="primary" id="start" disabled>Start recording</button>
+          <button class="primary" id="start" disabled>Record</button>
         </section>
       </form>
     </div>
@@ -62,7 +73,15 @@
       <h1 id="subject"></h1>
       <p id="stats"></p>
       <div class="excerpt" id="excerpt"></div>
-      <p id="keep">Keep this tab open until your report is ready.</p>
+      <div id="inputs" class="pair">
+        <button id="systemToggle"></button>
+        <button id="microphoneToggle"></button>
+      </div>
+      <p id="keep">Keep the recorder tab open until your report is ready.</p>
+      <div id="background" hidden>
+        <p>Firefox requires access to all websites to take screenshots in the background. SessionMind captures only your selected tab. Without access, return to that tab for screenshots.</p>
+        <button id="allowBackground">Allow background screenshots</button>
+      </div>
       <button id="snapshot" hidden>Take screenshot · Alt+Shift+M</button>
       <button id="stop" class="stop" hidden>End meeting &amp; generate report</button>
       <button id="retry" hidden>Retry transcription</button>
@@ -73,6 +92,7 @@
       </div>
       <button id="reset" hidden>New meeting</button>
     </section>
+    <button id="open" hidden>Go to recorder</button>
     <p id="message" role="alert">Loading settings…</p>
   </main>
   <script type="module" src="record.js"></script>

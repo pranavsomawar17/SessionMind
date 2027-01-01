@@ -1,31 +1,40 @@
-import {useTab} from './tab.js'
-// The browser picker decides which tracks are available. Never switch to
-// the microphone because the user shared a window without a sound track.
-export async function capture(options, streams, resources) {
+import {useTab, tabInput} from './tab.js'
+
+// Screen sharing supplies pictures only. Audio always has its own on/off control.
+export async function capture(options, streams, resources, controller = {}) {
   let display
-  const pinned = options.screenshots && Number.isInteger(options.sourceId)
-  if ((options.screenshots && !pinned) || options.sharedAudio) {
-    display = await navigator.mediaDevices.getDisplayMedia({video: true, audio: options.sharedAudio})
-    resources.push(() => display.getTracks().forEach(track => track.stop()))
-    if (options.sharedAudio) {
-      if (!display.getAudioTracks().length) {
-        throw new Error('Firefox supplied no shared audio. Choose a microphone or a system audio input instead.')
-      }
-      streams.push({stream: display, speaker: 'Meeting Speaker'})
+  if (options.screenshots) {
+    if (options.tabScreens) display = await useTab(options.sourceId, options.sourceUrl, resources)
+    else {
+      display = await navigator.mediaDevices.getDisplayMedia({video: true, audio: false})
+      resources.push(() => display.getTracks().forEach(track => track.stop()))
     }
   }
-  if (options.microphone) {
-    const stream = await navigator.mediaDevices.getUserMedia({audio: {echoCancellation: false, ...(options.deviceId ? {deviceId: {exact: options.deviceId}} : {})}})
-    streams.push({stream, speaker: options.speaker || 'Meeting Speaker'})
+  controller.open = async kind => {
+    const system = kind === 'system'
+    const deviceId = system ? options.loopback : options.deviceId
+    if (system && !deviceId) {
+      if (!Number.isInteger(options.sourceId)) throw new Error('Open the toolbar on a meeting page or choose a loopback input.')
+      return tabInput(options, controller)
+    }
+    const stream = await navigator.mediaDevices.getUserMedia({audio: {
+      echoCancellation: !system, ...(deviceId ? {deviceId: {exact: deviceId}} : {})
+    }})
+    return {kind, stream, speaker: system ? 'Meeting Speaker' : 'Me'}
   }
-  if (!streams.length) throw new Error('Select an audio source.')
-  if (pinned) return useTab(options.sourceId, resources)
+  const errors = []
+  for (const kind of ['microphone', 'system']) {
+    if (!options[kind]) continue
+    try { streams.push(await controller.open(kind)) }
+    catch (error) { errors.push((kind === 'system' ? 'System' : 'Microphone') + ' unavailable. ' + error.message) }
+  }
+  controller.issue = errors.join(' ')
+  if (!streams.length) throw new Error(controller.issue || 'Select an audio source.')
   return display
 }
 
 export async function notify(session) {
   await browser.storage.session.set({session})
-  await browser.action.setPopup({popup: 'live.html'})
   const text = session.phase === 'recording' ? 'REC' : ['draining','generating'].includes(session.phase) ? '…' : ''
   await browser.action.setBadgeText({text})
 }

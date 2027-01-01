@@ -8,7 +8,7 @@ Submit through the [Mozilla Add-ons Developer Hub](https://addons.mozilla.org/en
 
 Record meetings and turn them into notes, action items, mind maps and Word reports using local AI or your own API keys.
 
-Open SessionMind from your toolbar and choose a microphone or system audio input. If Firefox offers shared sound, you can use that instead. Shared windows may provide video only. With headphones, select an input that includes the remote voices. Keep the recorder tab open until your report is ready.
+Open SessionMind on the meeting tab, click Start recording, choose a new or existing project and click Record. Keep the recorder tab open until your report is ready. Toggle your microphone and supported meeting-tab audio from any tab. For other audio, choose a monitor or loopback input if one is available.
 
 - Follow the transcript and review decisions, owners, deadlines and unanswered questions.
 - Compare up to three recent reports in the same project and provider.
@@ -21,7 +21,7 @@ SessionMind is free. Local transcription uses bundled Whisper and works with a l
 
 ## Files and reviewer notes
 
-Run `python3 scripts/extension/firefox.py` at the repository root. Upload `SessionMind-Firefox.zip` as the add-on and `SessionMind-Firefox-source.zip` as matching source. [Build instructions](../firefox/BUILD.md) are included in the source. The runtime contains local ONNX model weights and libraries for offline transcription. All executable code is packaged. The add-on uses optional HTTPS host access because users may select a custom provider domain.
+Run `python3 scripts/extension/firefox.py` at the repository root. Upload `SessionMind-Firefox.zip` as the add-on and `SessionMind-Firefox-source.zip` as matching source. [Build instructions](../firefox/BUILD.md) are included in the source. The runtime contains local ONNX model weights and libraries for offline transcription. All executable code is packaged. The add-on requests the selected HTTPS provider domain for cloud profiles. Firefox requires optional all-sites access for background screenshots with tabs.captureTab. Without that grant, foreground screenshots use activeTab. The scripting permission lets the recorder inject listen.js on the selected meeting page for tab audio. The empty frames.html page refreshes Firefox’s extension API after a new permission grant without restarting the recorder.
 
 Open AI settings and choose Ollama with a local chat model installed at 127.0.0.1:11434. If necessary, use the exact extension origin displayed under Connect Ollama to Firefox in OLLAMA_ORIGINS and restart Ollama. Save settings and return to the recorder. Choose the microphone and speak a few sentences with a task and a question. Stop and open the report. Try Word download, history and deletion. To check optional screenshots use manual timing, share a static presentation window and take two frames. Only one should appear. No test credentials are required for local mode.
 

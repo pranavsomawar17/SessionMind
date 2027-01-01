@@ -63,8 +63,74 @@ function pump() {
   }
 }
 
+function enqueue(blob, speaker, startedAt) {
+  if (!blob.size) return
+  queue.push({id: crypto.randomUUID(), blob, startedAt, speaker})
+  pump()
+}
+
+const closing = new Set()
+const changing = new Set()
+const inputs = {
+  enqueue,
+  status(source, audioStatus) {
+    if (streams.includes(source) && session?.phase === 'recording') publish({audioStatus})
+  },
+  lost(source, audioIssue) {
+    if (!streams.includes(source) || session?.phase !== 'recording') return
+    if (!source.kind) return finish(audioIssue)
+    detach(source)
+    publish({[source.kind]: false, audioIssue, ...(source.kind === 'system' ? {audioStatus: ''} : {})})
+  }
+}
+
+function detach(source) {
+  streams.splice(streams.indexOf(source), 1)
+  for (const entry of recorders) {
+    if (entry.source === source && entry.recorder.state === 'recording') entry.recorder.stop()
+  }
+  if (source.close) {
+    const done = source.close().finally(() => closing.delete(done))
+    closing.add(done)
+    return done
+  }
+  for (const track of source.stream.getTracks()) {
+    track.onended = null
+    track.stop()
+  }
+}
+
+function attach(source) {
+  if (source.start) return source.start()
+  const track = source.stream.getAudioTracks()[0]
+  if (track.readyState === 'ended') throw new Error('The audio source closed.')
+  track.onended = () => inputs.lost(source, 'The audio source closed.')
+  recordSegment(source)
+}
+
+async function setInput(kind, enabled) {
+  if (!inputs.open || !['system', 'microphone'].includes(kind) || typeof enabled !== 'boolean') return
+  if (changing.has(kind)) throw new Error('Waiting for the previous audio change.')
+  const current = streams.find(item => item.kind === kind)
+  if (Boolean(current) === enabled) return
+  changing.add(kind)
+  try {
+    if (enabled) {
+      const next = await inputs.open(kind)
+      streams.push(next)
+      if (session.phase !== 'recording') return detach(next)
+      try { attach(next) } catch (error) { detach(next); throw error }
+    } else {
+      await detach(current)
+    }
+    if (session.phase === 'recording') await publish({[kind]: enabled, audioIssue: '',
+      ...(kind === 'system' && !enabled ? {audioStatus: ''} : {})})
+  } finally { changing.delete(kind) }
+}
+
 // Each audio segment needs a WebM header. A MediaRecorder timeslice alone can omit it.
-function recordSegment({stream, speaker}) {
+function recordSegment(source) {
+  const {stream, speaker} = source
   const audio = new MediaStream(stream.getAudioTracks())
   const recorder = new MediaRecorder(audio, {mimeType: 'audio/webm;codecs=opus'})
   const startedAt = Date.now()
@@ -74,12 +140,8 @@ function recordSegment({stream, speaker}) {
       resolve()
     }
   })
-  const entry = {recorder, stopped}
-  recorder.ondataavailable = event => {
-    if (!event.data.size) return
-    queue.push({id: crypto.randomUUID(), blob: event.data, startedAt, speaker})
-    pump()
-  }
+  const entry = {recorder, stopped, source}
+  recorder.ondataavailable = event => enqueue(event.data, speaker, startedAt)
   recorder.onerror = () => finish('The recorder encountered an audio error.')
   recorder.start()
   recorders.add(entry)
@@ -89,7 +151,7 @@ function rotate() {
   for (const {recorder} of recorders) {
     if (recorder.state === 'recording') recorder.stop()
   }
-  for (const source of streams) recordSegment(source)
+  for (const source of streams) if (source.stream) recordSegment(source)
 }
 
 async function saveFrame(video) {
@@ -151,11 +213,8 @@ function watchVideo(stream) {
 function releaseMedia() {
   clearInterval(rotation)
   clearInterval(snapshots)
-  for (const {stream} of streams) {
-    for (const track of stream.getTracks()) track.stop()
-  }
+  for (const source of [...streams]) detach(source)
   for (const release of resources.splice(0)) release()
-  streams.length = 0
 }
 
 async function start(options) {
@@ -166,7 +225,7 @@ async function start(options) {
   if ((config.provider === 'custom' && options.endpoint !== base) || options.localSpeech !== !speech) {
     throw new Error('Provider settings changed. Reopen SessionMind to check where your data goes.')
   }
-  const display = await capture(options, streams, resources)
+  const display = await capture(options, streams, resources, inputs)
   const projectId = options.projectId || crypto.randomUUID()
   record = {
     id: crypto.randomUUID(), projectId, projectName: options.projectName || 'My Project',
@@ -179,19 +238,18 @@ async function start(options) {
   session = {
     id: record.id, projectId, provider: record.provider, title: record.title, phase: 'recording', startedAt: record.startedAt,
     slides: Boolean(visionModel(config) && options.screenshots && options.slides),
-    lines: 0, images: 0, unsent: 0, system: options.system ?? options.sharedAudio, microphone: options.microphone, screenshots: options.screenshots
+    lines: 0, images: 0, unsent: 0, screenshots: options.screenshots, tabScreens: options.tabScreens,
+    automaticScreens: Boolean(config.snapshotSeconds),
+    system: inputs.open ? streams.some(s => s.kind === 'system') : options.system,
+    microphone: inputs.open ? streams.some(s => s.kind === 'microphone') : options.microphone,
+    audioIssue: inputs.issue
   }
   if (display?.getVideoTracks?.().length) {
     const video = display.getVideoTracks()[0]
     video.onended = () => finish('Screen sharing ended.')
     if (video.readyState === 'ended') return finish('Screen sharing ended.')
   }
-  for (const source of streams) {
-    const track = source.stream.getAudioTracks()[0]
-    track.onended = () => finish('The audio source closed.')
-    if (track.readyState === 'ended') return finish('The audio source closed.')
-  }
-  rotate()
+  for (const source of streams) attach(source)
   rotation = setInterval(() => {
     try {
       rotate()
@@ -243,7 +301,7 @@ async function finish(warning) {
     return stopped
   })
   releaseMedia()
-  await Promise.all(finalSegments)
+  await Promise.all([...finalSegments, ...closing])
   await drain()
 }
 
@@ -263,6 +321,8 @@ export async function handle(message) {
   } else if (message.type === 'snapshot' && session?.phase === 'recording') {
     if (!captureFrame || snapshotSave) throw new Error('Wait for the current screenshot to finish.')
     captureFrame()
+  } else if (message.type === 'input' && session?.phase === 'recording') {
+    await setInput(message.kind, message.enabled)
   } else if (message.type === 'stop') {
     finish()
   } else if (session?.phase === 'blocked') {

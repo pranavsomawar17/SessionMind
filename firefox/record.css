@@ -13,3 +13,28 @@ form label:first-child { margin-top: 0; }
   form { grid-template-columns: 1fr; gap: 16px; }
   header { flex-wrap: wrap; }
 }
+.pair { display: flex; gap: 8px; margin: 10px 0; }
+.pair button { flex: 1; margin: 0; }
+.pair [aria-pressed=true] { border-color: var(--mint); background: #133632; color: var(--mint); }
+#setup .share { margin-top: 14px; padding: 12px 15px; border-radius: 12px; border: 1px solid #536279; background: #1b2433; font-size: 17px; font-weight: 650; }
+#setup .share:has(:checked) { border-color: var(--mint); background: #123532; }
+.share input { width: 52px; height: 30px; padding: 3px; flex: none; }
+.share input::before { width: 24px; height: 24px; }
+#timing { display: block; color: #c2cddd; font-size: 14px; font-weight: 500; }
+#background { border-block: 1px solid var(--border); padding: 0 0 12px; }
+#reset { margin-top: 18px; color: var(--mint); }
+body.popup { width: 396px; font-size: 14px; line-height: 1.4; }
+.popup main { margin: 0; padding: 14px 18px; }
+.popup header { padding: 12px 18px; }
+.popup header a { font-size: 12px; }
+.popup h1 { font-size: 20px; letter-spacing: -.4px; margin-top: 10px; }
+.popup form { display: block; }
+.popup form section { min-width: 0; }
+.popup .panel { padding: 0; border: 0; background: transparent; }
+.popup form .panel { border-top: 1px solid var(--border); margin-top: 12px; padding-top: 10px; border-radius: 0; }
+.popup p, .popup .panel a, .popup .consent { font-size: 12px; margin: 6px 0; }
+.popup .pair:first-child { margin-top: 0; }
+.popup button { width: 100%; padding: 10px 6px; }
+.popup #message { margin: 10px 0 0; }
+.popup #start { position: sticky; bottom: 0; }
+.popup #start:disabled { opacity: 1; background: #394253; color: #a4adbf; border-color: #394253; }
