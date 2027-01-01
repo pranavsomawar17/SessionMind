@@ -3,7 +3,11 @@ import {useTab, tabInput} from './tab.js'
 // Screen sharing supplies pictures only. Audio always has its own on/off control.
 export async function capture(options, streams, resources, controller = {}) {
   let display
-  if (options.screenshots) {
+  if (options.manualTab) {
+    // An unavailable manual target must not block microphone-only recording.
+    try { display = await useTab(options.sourceId, options.sourceUrl, resources) }
+    catch (error) { display = async () => { throw error } }
+  } else if (options.screenshots) {
     if (options.tabScreens) display = await useTab(options.sourceId, options.sourceUrl, resources)
     else {
       display = await navigator.mediaDevices.getDisplayMedia({video: true, audio: false})
@@ -33,8 +37,20 @@ export async function capture(options, streams, resources, controller = {}) {
   return display
 }
 
+const badges = {capturing: '…', saved: '✓', duplicate: 'DUP', error: '!'}
+let resetBadge
+
 export async function notify(session) {
   await browser.storage.session.set({session})
-  const text = session.phase === 'recording' ? 'REC' : ['draining','generating'].includes(session.phase) ? '…' : ''
-  await browser.action.setBadgeText({text})
+  clearTimeout(resetBadge)
+  const live = session.phase === 'recording'
+  const feedback = session.snapshotFeedback
+  const remaining = feedback && feedback.at + 2600 - Date.now()
+  if (live && remaining > 0) {
+    await browser.action.setBadgeText({text: badges[feedback.state]})
+    resetBadge = setTimeout(() => browser.action.setBadgeText({text: 'REC'}), remaining)
+  } else {
+    const text = live ? 'REC' : ['draining','generating'].includes(session.phase) ? '…' : ''
+    await browser.action.setBadgeText({text})
+  }
 }

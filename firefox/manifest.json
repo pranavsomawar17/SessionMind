@@ -1,7 +1,7 @@
 {
   "manifest_version": 3,
   "name": "SessionMind",
-  "version": "2.4.0",
+  "version": "2.4.1",
   "description": "Record meeting audio, capture slides and generate transcripts, tasks and Word reports with local Ollama or your own API keys.",
   "browser_specific_settings": {
     "gecko": {

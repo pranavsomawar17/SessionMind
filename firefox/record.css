@@ -38,3 +38,6 @@ body.popup { width: 396px; font-size: 14px; line-height: 1.4; }
 .popup #message { margin: 10px 0 0; }
 .popup #start { position: sticky; bottom: 0; }
 .popup #start:disabled { opacity: 1; background: #394253; color: #a4adbf; border-color: #394253; }
+
+.shotInfo { display: flex; align-items: center; gap: 8px; margin-top: 7px; color: var(--mint); font-size: 12px; }
+#shortcut { width: auto; padding: 3px 0; margin: 0 0 0 auto; border: 0; background: transparent; color: var(--muted); font-size: 12px; text-decoration: underline; }

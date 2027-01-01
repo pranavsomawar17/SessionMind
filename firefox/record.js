@@ -19,6 +19,18 @@ const phases = {recording: 'Recording', draining: 'Finishing transcription', gen
 let config, active, clock
 let busy = false
 let sourceTab
+const shotMessages = {capturing: 'Taking screenshot…', saved: 'Screenshot saved', duplicate: 'Already saved · duplicate skipped'}
+
+async function refreshShortcut() {
+  const commands = await browser.commands.getAll()
+  const key = commands.find(item => item.name === 'snapshot')?.shortcut
+  $('snapshot').textContent = key ? 'Take screenshot · ' + key : 'Take screenshot'
+  $('shortcut').textContent = key ? 'Change shortcut' : 'Assign shortcut'
+}
+browser.commands.onChanged.addListener(refreshShortcut)
+refreshShortcut().catch(error => message(error.message))
+$('shortcut').onclick = () => browser.commands.openShortcutSettings().catch(error => message(error.message))
+
 function chooseTab(tab) {
   if (busy || active) return
   $('title').value = tab?.title?.slice(0, 160) || 'Meeting'
@@ -50,6 +62,7 @@ function describe() {
   ].filter(Boolean).join(' ')
   const images = $('screens').checked
   const pinned = $('target').value === 'tab'
+  $('manual').hidden = images || !sourceTab
   $('targets').hidden = !images
   $('display').hidden = !images || pinned
   $('targetHint').textContent = pinned ?
@@ -120,7 +133,10 @@ function render(session) {
   $('excerpt').textContent = session.summary || session.latest?.text || (live && (session.microphone || session.system) && !session.audioStatus ? 'Listening for speech…' : '')
   $('excerpt').hidden = !$('excerpt').textContent
   $('stop').hidden = !live
-  $('snapshot').hidden = !live || !session.screenshots
+  $('shotControls').hidden = !live || !session.screenshots
+  const feedback = session.snapshotFeedback
+  $('shotResult').textContent = shotMessages[feedback?.state] || ''
+  $('shotResult').hidden = !live || !$('shotResult').textContent
   $('retry').hidden = $('partial').hidden = session.phase !== 'blocked'
   $('keep').hidden = done
   $('reset').hidden = $('links').hidden = !done
@@ -144,6 +160,7 @@ form.onsubmit = async event => {
     projectId: $('existing').hidden ? '' : project.value, projectName: !$('existing').hidden ? project.selectedOptions[0].text : $('name').value.trim(),
     microphone: input, deviceId: $('device').value, system: shared, loopback: $('loopback').value,
     sourceId: sourceTab?.id, sourceUrl: sourceTab?.url, sourceTitle: sourceTab?.title,
+    manualTab: !$('screens').checked && Boolean(sourceTab),
     tabScreens: $('screens').checked && $('target').value === 'tab',
     consent: $('consent').checked, screenshots: $('screens').checked, slides: $('ocr').checked,
     provider: config.provider, endpoint: config.provider === 'custom' ? base : undefined,
@@ -283,6 +300,14 @@ async function recorder(lock) {
     if (!['snapshot', 'stop', 'retry', 'input', 'partial'].includes(command.type)) return
     return handle(command).then(() => ({ok: true}), error => ({error: error.message}))
   }
+  // Only the recorder with the lock owns the command. It can handle it even
+  // while Firefox has suspended the background page or closed the toolbar.
+  function shortcut(name) {
+    if (name === 'snapshot' && active?.phase === 'recording') {
+      handle({type: 'snapshot'}).catch(error => message(error.message))
+    }
+  }
+  browser.commands.onCommand.addListener(shortcut)
   browser.runtime.onMessage.addListener(receive)
   let release
   const finished = new Promise(resolve => { release = resolve })
@@ -292,6 +317,7 @@ async function recorder(lock) {
     if (next) render(next)
     if (!next || completed(next)) {
       storage.onChanged.removeListener(changed)
+      browser.commands.onCommand.removeListener(shortcut)
       browser.runtime.onMessage.removeListener(receive)
       release()
     }

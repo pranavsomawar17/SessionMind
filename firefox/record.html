@@ -46,6 +46,7 @@
           </div>
           <p id="hint"></p>
           <label class="switch share"><span>▣ Screen share<span id="timing">Screenshots</span></span><input type="checkbox" id="screens"></label>
+          <p id="manual" hidden>With sharing off, the screenshot button or shortcut saves a single image of this tab locally. No timer or OCR.</p>
           <div id="targets" hidden>
             <label>Screenshot source<select id="target">
               <option value="tab">Selected tab</option>
@@ -82,7 +83,13 @@
         <p>Firefox requires access to all websites to take screenshots in the background. SessionMind captures only your selected tab. Without access, return to that tab for screenshots.</p>
         <button id="allowBackground">Allow background screenshots</button>
       </div>
-      <button id="snapshot" hidden>Take screenshot · Alt+Shift+M</button>
+      <div id="shotControls" hidden>
+        <button id="snapshot">Take screenshot</button>
+        <div class="shotInfo">
+          <span id="shotResult" role="status"></span>
+          <button id="shortcut">Change shortcut</button>
+        </div>
+      </div>
       <button id="stop" class="stop" hidden>End meeting &amp; generate report</button>
       <button id="retry" hidden>Retry transcription</button>
       <button id="partial" hidden>Finish without failed audio</button>

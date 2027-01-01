@@ -87,7 +87,7 @@ test('advanced microphone choice is exact and the browser default stays unconstr
 
 test('Firefox 2.4 preserves the cross-browser screenshot shortcut', () => {
   const chrome = JSON.parse(readFileSync(new URL('../extension/manifest.json', import.meta.url)))
-  assert.equal(manifest.version, '2.4.0')
+  assert.equal(manifest.version, '2.4.1')
   assert.deepEqual(chrome.commands.snapshot, manifest.commands.snapshot)
   assert.equal(manifest.commands.snapshot.suggested_key.default, 'Alt+Shift+M')
 })
@@ -195,4 +195,60 @@ test('a revoked screenshot permission cannot be used by a stale Firefox context'
     captureVisibleTab: () => assert.fail('Another tab is in front')
   }
   await assert.rejects(selectedFrame(tab, tabs, false), /Return to the selected/)
+})
+
+test('manual tab screenshots are idle until requested and stay bound to the original page', async () => {
+  const source = {id: 8, windowId: 1, active: true, url: 'https://meeting.example/'}
+  const resources = []
+  const reads = []
+  let changed
+  globalThis.browser = {tabs: {
+    get: async id => { assert.equal(id, source.id); return source },
+    captureVisibleTab: async id => { reads.push(id); return 'meeting frame' },
+    onUpdated: {
+      addListener(fn) { changed = fn },
+      removeListener(fn) { assert.equal(changed, fn); changed = null }
+    }
+  }}
+  globalThis.Image = class { async decode() {} }
+  Object.defineProperty(navigator, 'mediaDevices', {configurable: true, value: {
+    getUserMedia: async () => 'headset',
+    getDisplayMedia: () => assert.fail('Manual mode must not open a screen picker')
+  }})
+  try {
+    const read = await capture({
+      manualTab: true, screenshots: false, microphone: true,
+      sourceId: source.id, sourceUrl: source.url
+    }, [], resources)
+    assert.deepEqual(reads, [])
+    assert.equal((await read()).src, 'meeting frame')
+    assert.deepEqual(reads, [source.windowId])
+    changed(source.id, {status: 'loading'})
+    await assert.rejects(read(), /navigation stopped/)
+    assert.equal(reads.length, 1)
+    resources.forEach(release => release())
+    assert.equal(changed, null)
+  } finally {
+    delete globalThis.browser
+    delete globalThis.Image
+    delete navigator.mediaDevices
+  }
+})
+
+test('shortcut results give distinct toolbar feedback and never restore REC after stop', async () => {
+  const {notify} = await import('../firefox/capture.js')
+  const badges = []
+  globalThis.browser = {
+    action: {setBadgeText: async ({text}) => badges.push(text)},
+    storage: {session: {set: async () => {}}}
+  }
+  try {
+    for (const state of ['capturing', 'saved', 'duplicate', 'error']) {
+      await notify({phase: 'recording', snapshotFeedback: {state, at: Date.now()}})
+    }
+    await notify({phase: 'ready'})
+    assert.deepEqual(badges, ['…', '✓', 'DUP', '!', ''])
+  } finally {
+    delete globalThis.browser
+  }
 })

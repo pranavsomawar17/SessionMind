@@ -154,14 +154,19 @@ function rotate() {
   for (const source of streams) if (source.stream) recordSegment(source)
 }
 
-async function saveFrame(video) {
+async function saveFrame(video, previous) {
   const timestamp = Date.now() / 1000
   const canvas = document.createElement('canvas')
   canvas.width = Math.min(1280, video.videoWidth || video.naturalWidth)
   canvas.height = Math.round((video.videoHeight || video.naturalHeight) * canvas.width / (video.videoWidth || video.naturalWidth))
   canvas.getContext('2d').drawImage(video, 0, 0, canvas.width, canvas.height)
+  // Freeze the frame at keypress time, even when the preceding slide is still in OCR.
+  await previous
   const pixels = fingerprint(canvas)
-  const skip = () => publish({skipped: (session.skipped || 0) + 1})
+  const skip = () => {
+    publish({skipped: (session.skipped || 0) + 1})
+    return 'duplicate'
+  }
   if (isDuplicate(frames, pixels)) return skip()
   const image = await new Promise(resolve => canvas.toBlob(resolve, 'image/jpeg', 0.75))
   if (!image) throw new Error('Unable to capture the screenshot.')
@@ -181,17 +186,32 @@ async function saveFrame(video) {
     record.slides.push({timestamp: timestamp * 1000, text})
     await saveMeeting(record)
   }
+  return 'saved'
 }
 
 function watchFrames(read) {
-  captureFrame = () => {
-    if (session.phase !== 'recording' || snapshotSave) return
-    snapshotSave = read().then(image => saveFrame(image))
-      .then(() => session.frameError && publish({frameError: ''}))
-      .catch(error => publish({frameError: error.message || 'Screenshot unavailable.'}))
-      .finally(() => { snapshotSave = null })
+  let manualPending = false
+  captureFrame = (manual = false) => {
+    if (session.phase !== 'recording' || (manual ? manualPending : snapshotSave)) return
+    const previous = snapshotSave
+    const feedback = state => manual ? {snapshotFeedback: {state, at: Date.now()}} : {}
+    if (manual) {
+      manualPending = true
+      publish(feedback('capturing'))
+    }
+    const job = read().then(image => saveFrame(image, previous))
+      .then(state => (manual || session.frameError) && publish({frameError: '', ...feedback(state)}))
+      .catch(async error => {
+        await previous
+        return publish({frameError: error.message || 'Screenshot unavailable.', ...feedback('error')})
+      })
+      .finally(() => {
+        if (manual) manualPending = false
+        if (snapshotSave === job) snapshotSave = null
+      })
+    snapshotSave = job
   }
-  if (config.snapshotSeconds && session.phase === 'recording') {
+  if (session.automaticScreens && session.phase === 'recording') {
     captureFrame()
     snapshots = setInterval(captureFrame, config.snapshotSeconds * 1000)
   }
@@ -238,8 +258,9 @@ async function start(options) {
   session = {
     id: record.id, projectId, provider: record.provider, title: record.title, phase: 'recording', startedAt: record.startedAt,
     slides: Boolean(visionModel(config) && options.screenshots && options.slides),
-    lines: 0, images: 0, unsent: 0, screenshots: options.screenshots, tabScreens: options.tabScreens,
-    automaticScreens: Boolean(config.snapshotSeconds),
+    lines: 0, images: 0, unsent: 0, screenshots: Boolean(options.screenshots || options.manualTab),
+    tabScreens: Boolean(options.tabScreens || options.manualTab),
+    automaticScreens: Boolean(options.screenshots && config.snapshotSeconds),
     system: inputs.open ? streams.some(s => s.kind === 'system') : options.system,
     microphone: inputs.open ? streams.some(s => s.kind === 'microphone') : options.microphone,
     audioIssue: inputs.issue
@@ -258,7 +279,7 @@ async function start(options) {
     }
   }, Math.max(5, options.chunkSeconds) * 1000)
   await publish({})
-  if (options.screenshots) watchVideo(display)
+  if (session.screenshots) watchVideo(display)
 }
 
 async function generate() {
@@ -319,8 +340,12 @@ export async function handle(message) {
     session = message.session
     generate()
   } else if (message.type === 'snapshot' && session?.phase === 'recording') {
-    if (!captureFrame || snapshotSave) throw new Error('Wait for the current screenshot to finish.')
-    captureFrame()
+    if (!captureFrame) {
+      const frameError = session.screenshots ? 'Waiting for the shared screen. Try again.' :
+        'Start the meeting on a web tab or choose a screen to capture.'
+      return publish({frameError, snapshotFeedback: {state: 'error', at: Date.now()}})
+    }
+    captureFrame(true)
   } else if (message.type === 'input' && session?.phase === 'recording') {
     await setInput(message.kind, message.enabled)
   } else if (message.type === 'stop') {
